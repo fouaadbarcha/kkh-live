@@ -217,8 +217,6 @@
       box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
       z-index: 15;
     }
-    .sheet.collapsed { display: none; }
-
     .sheet-head {
       display: flex;
       align-items: flex-start;
@@ -435,17 +433,6 @@
       white-space: nowrap;
       pointer-events: none;
     }
-    .leaflet-control-zoom {
-      margin: 135px 12px 0 0 !important;
-      border: 0 !important;
-      box-shadow: var(--shadow) !important;
-    }
-    .leaflet-control-zoom a {
-      width: 44px !important;
-      height: 44px !important;
-      line-height: 44px !important;
-      color: var(--ink) !important;
-    }
     .map-top-overlay {
       position: absolute;
       z-index: 700;
@@ -507,30 +494,103 @@
     .map-recenter {
       position: absolute;
       right: 12px;
-      bottom: 45%;
+      bottom: 94px;
       z-index: 600;
-      min-height: 44px;
-      padding: 0 14px;
-      border-radius: 999px;
+      display: grid;
+      width: 40px;
+      height: 40px;
+      min-height: 40px;
+      place-items: center;
+      padding: 0;
+      border: 1px solid rgba(255,255,255,0.8);
+      border-radius: 50%;
+      background: #fff;
       color: var(--ink);
-      font-size: 12px;
-      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0,0,0,.16);
     }
     .sheet {
       position: absolute;
       z-index: 650;
-      right: 10px;
-      bottom: 10px;
-      left: 10px;
-      max-height: min(43%, 390px);
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 72px;
+      max-height: min(60dvh, 520px);
       overflow: hidden;
-      padding: 14px;
-      border: 1px solid rgba(255,255,255,0.8);
-      border-radius: 22px;
+      padding: 5px 16px 8px;
+      border: 1px solid rgba(255,255,255,0.85);
+      border-radius: 20px 20px 0 0;
       background: var(--surface-solid);
-      box-shadow: var(--shadow);
+      box-shadow: 0 -6px 24px rgba(0,0,0,.12);
+      transition: height .24s ease;
+      display: flex;
+      flex-direction: column;
     }
-    .sheet-content { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+    .sheet.expanded { height: min(60dvh, 520px); }
+    .sheet-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .sheet-handle {
+      display: grid;
+      width: 100%;
+      min-height: 20px;
+      height: 20px;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      touch-action: none;
+    }
+    .sheet-handle-pill { width: 34px; height: 4px; border-radius: 99px; background: #c7c7cc; }
+    .sheet-peek-row { display: flex; min-height: 36px; align-items: center; gap: 8px; }
+    .sheet-peek {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 36px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .sheet-collapse {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      min-height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      padding: 0;
+      border: 1px solid var(--hairline);
+      border-radius: 50%;
+      background: #fff;
+      color: var(--muted);
+    }
+    .sheet-peek-title { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .sheet-peek .badge { min-height: 24px; padding: 4px 8px; font-size: 10px; }
+    .sheet-details { display: none; padding-top: 8px; }
+    .sheet.expanded .sheet-details { display: block; }
+    .travel-note { margin: 6px 2px 0; padding: 0; background: transparent; color: var(--muted); font-size: 11px; }
+    .profile-identity { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+    .profile-identity-avatar {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 50%;
+      background: #e8e8ed;
+      color: #55555a;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .profile-identity-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-identity-copy { display: grid; gap: 3px; min-width: 0; }
+    .profile-identity-copy strong { font-size: 18px; }
+    .profile-identity-copy span { color: var(--muted); font-size: 12px; }
     .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     .sheet-title, .drawer h3, .drawer h4, .page-title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
     .sheet-sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
@@ -642,7 +702,10 @@
       font-size: 10px;
       font-weight: 600;
     }
-    .tab-icon { font-size: 20px; line-height: 1; }
+    .tab-icon { display: grid; width: 22px; height: 22px; place-items: center; line-height: 1; }
+    .tab-icon svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tab-profile-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+    .tab-profile-initials { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: #e8e8ed; color: #55555a; font-size: 9px; font-weight: 700; }
     .tab.active { color: var(--blue); }
     .tab-report .tab-icon {
       display: grid;
@@ -655,6 +718,7 @@
       color: #fff;
       box-shadow: 0 4px 12px rgba(0,122,255,.28);
     }
+    .tab-report .tab-icon svg { width: 22px; height: 22px; stroke-width: 2; }
     .tab-report.active { color: var(--blue); }
     .drawer-backdrop { position: fixed; inset: 0; z-index: 1000; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.28); }
     .drawer-backdrop.open { display: flex; }
@@ -697,10 +761,11 @@
     .backend-toast { position: absolute; z-index: 900; top: 8px; left: 12px; right: 12px; margin: 0; }
     @media (min-width: 700px) {
       .app { max-width: 100%; }
-      .sheet { right: 20px; bottom: 16px; left: auto; width: min(390px, 42vw); max-height: 47%; }
+      .sheet { right: 20px; bottom: 16px; left: auto; width: min(390px, 42vw); border-radius: 22px; }
+      .sheet.expanded { height: min(55dvh, 520px); }
       .map-top-overlay { left: 20px; right: 20px; justify-items: start; }
       .summary-pill { justify-content: flex-start; }
-      .map-recenter { right: 20px; }
+      .map-recenter { right: 20px; bottom: 94px; }
     }
   </style>
 </head>
@@ -719,46 +784,77 @@
           </div>
           <div class="map-corridors" id="corridor-pills" aria-label="Filter by corridor"></div>
         </div>
-        <button class="map-recenter" id="recenter-map" type="button" aria-label="Recenter map">◎ Recenter</button>
+        <button class="map-recenter" id="recenter-map" type="button" aria-label="Recenter map">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+          </svg>
+        </button>
 
         <section class="sheet" id="sheet" aria-label="Selected road segment">
+          <button class="sheet-handle" id="sheet-handle" type="button" aria-label="Expand road details" aria-expanded="false">
+            <span class="sheet-handle-pill"></span>
+          </button>
+          <div class="sheet-peek-row">
+            <button class="sheet-peek" id="sheet-peek" type="button" aria-label="Show road details" aria-expanded="false">
+              <span class="sheet-peek-title" id="sheet-peek-title">Tap a road for details</span>
+              <span class="badge BLOCKED" id="sheet-peek-badge">BLOCKED</span>
+            </button>
+            <button class="sheet-collapse" id="sheet-collapse" type="button" aria-label="Collapse road details" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+          </div>
           <div class="sheet-content">
-            <p class="notice" id="demo-status-note" role="note">Illustrative demo statuses only. Confirm road conditions locally before travel.</p>
-            <p class="notice" id="travel-note" role="note" hidden>Road conditions can change quickly. Confirm locally before travel.</p>
+            <div class="sheet-details" id="sheet-details">
+            <p class="notice" id="demo-status-note" role="note">Demo status</p>
+            <p class="notice travel-note" id="travel-note" role="note" hidden>Check locally before traveling.</p>
             <div class="sheet-head">
               <div>
                 <h2 class="sheet-title" id="seg-title">Besham – Pattan – Dasu</h2>
-                <p class="sheet-sub" id="seg-sub">Kohistan Bottleneck · KKH South</p>
+                <p class="sheet-sub" id="seg-sub">KKH South</p>
               </div>
               <span class="badge BLOCKED" id="seg-badge">BLOCKED</span>
             </div>
             <div class="info-card">
-              <div id="seg-cause">Illustrative demo status — not a live report</div>
+              <div id="seg-cause">Demo status</div>
               <div class="meta-row">
                 <span id="seg-credit">Unconfirmed</span>
                 <span class="timestamp" id="seg-time">Just now</span>
               </div>
             </div>
             <div class="actions">
-              <button class="btn btn-primary" id="open-report">Share an Update</button>
+              <button class="btn btn-primary" id="open-report">Post update</button>
             </div>
             <div class="segment-list" id="segment-list" aria-label="Road segments"></div>
+            </div>
           </div>
         </section>
       </main>
       <section class="app-page" id="updates-view" hidden>
         <h1 class="page-title">Road Updates</h1>
         <p class="page-note">The latest reported status for each corridor segment.</p>
-        <p class="notice" id="updates-demo-note" hidden>Demo statuses are illustrative only. Confirm road conditions locally before travel.</p>
+        <p class="notice" id="updates-demo-note" hidden>Demo status</p>
         <div id="updates-feed"></div>
       </section>
       <p class="notice error backend-toast" id="backend-status" role="status" aria-live="polite" hidden></p>
     </div>
     <nav class="tabbar" aria-label="Main navigation">
-      <button class="tab active" id="tab-map" type="button" aria-current="page"><span class="tab-icon">⌖</span><span>Map</span></button>
-      <button class="tab" id="tab-updates" type="button"><span class="tab-icon">▤</span><span>Updates</span></button>
-      <button class="tab tab-report" id="tab-report" type="button"><span class="tab-icon">＋</span><span>Report</span></button>
-      <button class="tab" id="tab-profile" type="button"><span class="tab-icon">◉</span><span>Profile</span></button>
+      <button class="tab active" id="tab-map" type="button" aria-current="page">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 6 5-2 7 2 5-2v14l-5 2-7-2-5 2z"></path><path d="M8.5 4v14M15.5 6v14"></path></svg></span><span>Map</span>
+      </button>
+      <button class="tab" id="tab-updates" type="button">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span>Updates</span>
+      </button>
+      <button class="tab tab-report" id="tab-report" type="button">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span><span>Report</span>
+      </button>
+      <button class="tab" id="tab-profile" type="button">
+        <span class="tab-icon" id="profile-icon-wrapper">
+          <svg id="profile-tab-user-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>
+          <img class="tab-profile-avatar" id="profile-tab-avatar" alt="" hidden />
+          <span class="tab-profile-initials" id="profile-tab-initials" hidden></span>
+        </span><span>Profile</span>
+      </button>
     </nav>
   </div>
 
@@ -766,12 +862,12 @@
   <div class="drawer-backdrop" id="drawer-backdrop">
     <div class="drawer" role="dialog" aria-modal="true">
       <div class="drawer-top">
-        <h3 id="drawer-title">Share an Update</h3>
+        <h3 id="drawer-title">Post update</h3>
         <button class="icon-btn" id="close-drawer">Close</button>
       </div>
 
       <div id="report-tab">
-        <p class="sheet-sub">Share what you’re seeing. Updates are reviewed before they change the map.</p>
+        <p class="sheet-sub">Share a road update.</p>
         <form id="report-form">
           <label for="rep-segment">Road Segment</label>
           <select id="rep-segment"></select>
@@ -797,20 +893,29 @@
           </div>
 
           <div class="actions">
-            <button type="submit" class="btn btn-primary">Send Update</button>
+            <button type="submit" class="btn btn-primary">Post update</button>
           </div>
         </form>
-        <div class="notice" id="mode-notice">
-          Demo only: reports and watcher actions are stored in this page session. See <code>config.example.js</code> and <code>supabase/schema.sql</code> for backend setup; Supabase is not connected yet.
-        </div>
+        <div class="notice" id="mode-notice">Demo only. Reports stay in this session.</div>
         <p class="notice" id="report-status" role="status" aria-live="polite" hidden></p>
       </div>
 
       <div id="profile-tab" style="display:none; margin-top:14px; border-top:1px solid var(--hairline); padding-top:12px;">
+        <div class="profile-identity" id="profile-identity" hidden>
+          <div class="profile-identity-avatar" id="profile-identity-avatar">
+            <span id="profile-identity-initials">KK</span>
+            <img id="profile-identity-photo" alt="" hidden />
+          </div>
+          <div class="profile-identity-copy">
+            <strong id="profile-name">Contributor Profile</strong>
+            <span id="profile-identity-profession"></span>
+            <span id="profile-credits">0 verified reports</span>
+          </div>
+        </div>
         <section id="auth-panel">
-        <p class="sheet-sub" id="auth-message">Sign in to share updates or review reports.</p>
+        <p class="sheet-sub" id="auth-message">Sign in to share updates.</p>
         <form id="auth-form">
-          <label for="auth-name">Display name (for new accounts)</label>
+          <label for="auth-name">Name</label>
           <input id="auth-name" autocomplete="name" maxlength="80" placeholder="Your name" />
           <label for="auth-email">Email</label>
           <input id="auth-email" type="email" autocomplete="email" required />
@@ -829,9 +934,9 @@
         <section class="profile-settings" id="profile-settings" hidden>
           <h4>Profile Settings</h4>
           <form id="profile-form">
-            <label for="profile-display-name">Display Name</label>
+            <label for="profile-display-name">Name</label>
             <input id="profile-display-name" maxlength="80" autocomplete="name" required />
-            <label for="profile-avatar">Profile Picture</label>
+            <label for="profile-avatar">Photo</label>
             <div class="avatar-row">
               <img class="avatar-preview" id="avatar-preview" alt="Profile picture preview" hidden />
               <input id="profile-avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
@@ -840,18 +945,14 @@
             <input id="profile-address" maxlength="200" autocomplete="street-address" />
             <label for="profile-profession">Profession</label>
             <input id="profile-profession" maxlength="100" autocomplete="organization-title" />
-            <label for="profile-mobile">Mobile Number</label>
+            <label for="profile-mobile">Mobile</label>
             <input id="profile-mobile" type="tel" maxlength="30" autocomplete="tel" />
             <div class="actions">
-              <button type="submit" class="btn btn-primary" id="save-profile">Save Profile</button>
+              <button type="submit" class="btn btn-primary" id="save-profile">Save</button>
             </div>
           </form>
           <p class="notice" id="profile-status" role="status" aria-live="polite" hidden></p>
         </section>
-        <div class="meta-row">
-          <strong id="profile-name">Contributor Profile</strong>
-          <span id="profile-credits">0 verified reports</span>
-        </div>
         <section class="admin-panel" id="quick-admin-panel" hidden>
           <h4>Update Road Status</h4>
           <p class="sheet-sub">Post a verified status directly to the live map.</p>
@@ -873,10 +974,12 @@
           </form>
           <p class="notice" id="admin-update-status" role="status" aria-live="polite" hidden></p>
         </section>
-        <h4 style="margin:12px 0 6px; font-size:14px;">Waiting for review</h4>
-        <p class="sheet-sub" id="queue-access-note" hidden>Only watchers or admins can review reports.</p>
-        <p class="notice" id="queue-status" role="status" aria-live="polite" hidden></p>
-        <div id="queue-list"></div>
+        <section id="review-queue-section" hidden>
+          <h4 style="margin:12px 0 6px; font-size:14px;">Waiting for review</h4>
+          <p class="sheet-sub" id="queue-access-note" hidden>Only watchers or admins can review reports.</p>
+          <p class="notice" id="queue-status" role="status" aria-live="polite" hidden></p>
+          <div id="queue-list"></div>
+        </section>
       </div>
     </div>
   </div>
@@ -886,13 +989,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="window.supabaseClientUnavailable = true"></script>
   <script>
     const demoSegments = [
-      { id: "isb_besham", corridor: "kkh_south", name: "Islamabad – Besham", sub: "N-35 Lower Stretch", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher" },
-      { id: "besham_dasu", corridor: "kkh_south", name: "Besham – Pattan – Dasu", sub: "Kohistan Bottleneck", status: "BLOCKED", cause: "Illustrative demo status — not a live report", credit: "Demo watcher" },
-      { id: "dasu_gilgit", corridor: "kkh_south", name: "Dasu – Chilas – Gilgit", sub: "Upper Indus Gorge", status: "SLOW", cause: "Illustrative demo status", credit: "Demo contributor" },
-      { id: "gilgit_khunjerab", corridor: "kkh_north", name: "Gilgit – Hunza – Sost", sub: "KKH North", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher" },
-      { id: "jaglot_skardu", corridor: "skardu", name: "Jaglot – Skardu Road", sub: "Skardu Corridor", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher" },
-      { id: "gilgit_ghizer", corridor: "ghizer", name: "Gilgit – Ghizer Road", sub: "Western Valley", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher" },
-      { id: "gilgit_nagar", corridor: "nagar", name: "Gilgit – Nagar Road", sub: "Nagar Branch", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher" }
+      { id: "isb_besham", corridor: "kkh_south", name: "Islamabad – Besham", sub: "N-35 Lower Stretch", status: "OPEN", cause: "Demo status", credit: "Demo watcher" },
+      { id: "besham_dasu", corridor: "kkh_south", name: "Besham – Pattan – Dasu", sub: "KKH South", status: "BLOCKED", cause: "Demo status", credit: "Demo watcher" },
+      { id: "dasu_gilgit", corridor: "kkh_south", name: "Dasu – Chilas – Gilgit", sub: "Upper Indus Gorge", status: "SLOW", cause: "Demo status", credit: "Demo contributor" },
+      { id: "gilgit_khunjerab", corridor: "kkh_north", name: "Gilgit – Hunza – Sost", sub: "KKH North", status: "OPEN", cause: "Demo status", credit: "Demo watcher" },
+      { id: "jaglot_skardu", corridor: "skardu", name: "Jaglot – Skardu Road", sub: "Skardu Corridor", status: "OPEN", cause: "Demo status", credit: "Demo watcher" },
+      { id: "gilgit_ghizer", corridor: "ghizer", name: "Gilgit – Ghizer Road", sub: "Western Valley", status: "OPEN", cause: "Demo status", credit: "Demo watcher" },
+      { id: "gilgit_nagar", corridor: "nagar", name: "Gilgit – Nagar Road", sub: "Nagar Branch", status: "OPEN", cause: "Demo status", credit: "Demo watcher" }
     ];
     const demoCorridors = [
       { id: "kkh_south", name: "KKH South" },
@@ -942,7 +1045,7 @@
         id: "rep-1",
         segmentId: "jaglot_skardu",
         status: "SLOW",
-        cause: "Illustrative demo report",
+        cause: "Demo status",
         author: "Demo commuter"
       }] : [],
       currentRole: "USER",
@@ -953,7 +1056,8 @@
       profileMobileNumber: "",
       adminCorridor: "all",
       currentTab: "map",
-      segmentListOpen: true
+      segmentListOpen: true,
+      sheetExpanded: false
     };
 
     const $ = id => document.getElementById(id);
@@ -1045,7 +1149,6 @@
       subdomains: "abcd",
       maxZoom: 18
     }).addTo(leafletMap);
-    L.control.zoom({ position: "bottomright" }).addTo(leafletMap);
     let hasInitialMapView = false;
 
     function showMessage(elementId, message, isError = false) {
@@ -1123,6 +1226,7 @@
         const selected = seg.id === state.selectedId;
         const selectSegment = () => {
           state.selectedId = seg.id;
+          setSheetExpanded(true);
           renderMap();
           renderSheet();
           renderSegmentList();
@@ -1159,14 +1263,25 @@
         renderSegmentList();
       });
       if (allCoordinates.length && !hasInitialMapView) {
-        leafletMap.fitBounds(L.latLngBounds(allCoordinates), { padding: [30, 30] });
+        leafletMap.fitBounds(L.latLngBounds(allCoordinates), mapBoundsPadding());
         hasInitialMapView = true;
       }
     }
 
+    function mapBoundsPadding() {
+      if (window.innerWidth >= 700) return { padding: [30, 30] };
+      const topControlsBottom = document.querySelector(".map-top-overlay").getBoundingClientRect().bottom;
+      const sheetInset = $("sheet").offsetHeight + 12;
+      const recenterInset = 94 + $("recenter-map").offsetHeight + 12;
+      return {
+        paddingTopLeft: [24, Math.ceil(topControlsBottom + 12)],
+        paddingBottomRight: [24, Math.max(sheetInset, recenterInset)]
+      };
+    }
+
     function recenterMap() {
       const coordinates = state.segments.flatMap(segment => latlngsById[segment.id] || []);
-      if (coordinates.length) leafletMap.fitBounds(L.latLngBounds(coordinates), { padding: [30, 30] });
+      if (coordinates.length) leafletMap.fitBounds(L.latLngBounds(coordinates), mapBoundsPadding());
     }
 
     function renderSummary() {
@@ -1195,6 +1310,7 @@
         button.append(name, status);
         button.addEventListener("click", () => {
           state.selectedId = segment.id;
+          setSheetExpanded(true);
           renderMap();
           renderSheet();
           renderSegmentList();
@@ -1240,6 +1356,7 @@
           state.currentTab = "map";
           state.corridor = "all";
           state.selectedId = segment.id;
+          setSheetExpanded(true);
           renderCurrentTab();
           renderCorridorPills();
           renderMap();
@@ -1272,11 +1389,18 @@
     }
 
     function renderSheet() {
+      $("sheet").classList.toggle("expanded", state.sheetExpanded);
+      $("sheet-handle").setAttribute("aria-expanded", String(state.sheetExpanded));
+      $("sheet-handle").setAttribute("aria-label", state.sheetExpanded ? "Collapse road details" : "Expand road details");
+      $("sheet-peek").setAttribute("aria-expanded", String(state.sheetExpanded));
+      $("sheet-collapse").hidden = !state.sheetExpanded;
       const seg = state.segments.find(s => s.id === state.selectedId) || state.segments[0];
       const badge = $("seg-badge");
       if (!seg) {
         $("seg-title").textContent = "Road status unavailable";
         $("seg-sub").textContent = "No road segments are available.";
+        $("sheet-peek-title").textContent = "Tap a road for details";
+        $("sheet-peek-badge").hidden = true;
         $("seg-cause").textContent = "";
         $("seg-credit").textContent = "";
         $("seg-time").textContent = "";
@@ -1288,14 +1412,30 @@
       }
 
       state.selectedId = seg.id;
+      $("sheet-peek-title").textContent = seg.name;
+      $("sheet-peek-badge").hidden = false;
+      $("sheet-peek-badge").textContent = seg.status;
+      $("sheet-peek-badge").className = `badge ${seg.status}`;
       $("seg-title").textContent = seg.name;
-      $("seg-sub").textContent = `${seg.sub} · ${corridorName(seg.corridor)}`;
+      const corridor = corridorName(seg.corridor);
+      $("seg-sub").textContent = seg.sub.toLowerCase().includes("kohistan bottleneck")
+        ? corridor
+        : seg.sub === corridor ? seg.sub : `${seg.sub} · ${corridor}`;
       badge.textContent = seg.status;
       badge.className = `badge ${seg.status}`;
       $("seg-cause").textContent = seg.cause;
       $("seg-credit").textContent = seg.credit === "Unconfirmed" ? "Unconfirmed" : `Verified by: ${seg.credit}`;
       $("seg-time").textContent = relativeTime(seg.updatedAt);
       $("open-report").disabled = false;
+    }
+
+    function setSheetExpanded(expanded) {
+      state.sheetExpanded = expanded;
+      $("sheet").classList.toggle("expanded", expanded);
+      $("sheet-handle").setAttribute("aria-expanded", String(expanded));
+      $("sheet-handle").setAttribute("aria-label", expanded ? "Collapse road details" : "Expand road details");
+      $("sheet-peek").setAttribute("aria-expanded", String(expanded));
+      $("sheet-collapse").hidden = !expanded;
     }
 
     function corridorName(id) {
@@ -1337,12 +1477,12 @@
     }
 
     function canReviewReports() {
-      return demoMode || state.currentRole === "WATCHER" || state.currentRole === "ADMIN";
+      return Boolean(currentUser && (state.currentRole === "WATCHER" || state.currentRole === "ADMIN"));
     }
 
     function renderQueue() {
       $("profile-credits").textContent = `${state.approvedCount} verified ${state.approvedCount === 1 ? "report" : "reports"}`;
-      $("profile-name").textContent = state.profileName || "Contributor Profile";
+      $("review-queue-section").hidden = !canReviewReports();
       $("queue-access-note").hidden = canReviewReports() || !state.pendingReports.length;
       const list = $("queue-list");
       list.replaceChildren();
@@ -1445,8 +1585,42 @@
       $("profile-profession").value = state.profileProfession || "";
       $("profile-mobile").value = state.profileMobileNumber || "";
       const preview = $("avatar-preview");
-      preview.src = state.profileAvatarUrl || "";
+      if (state.profileAvatarUrl) preview.src = state.profileAvatarUrl;
+      else preview.removeAttribute("src");
       preview.hidden = !state.profileAvatarUrl;
+    }
+
+    function profileInitials(name) {
+      const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+      return (parts.length > 1
+        ? `${parts[0][0]}${parts[parts.length - 1][0]}`
+        : (parts[0] || "?").slice(0, 2)).toUpperCase();
+    }
+
+    function renderProfileIdentity() {
+      const name = state.profileName || (currentUser ? "Your profile" : "Contributor Profile");
+      $("profile-identity").hidden = !currentUser;
+      $("profile-name").textContent = name;
+      $("profile-identity-profession").textContent = state.profileProfession || "";
+      $("profile-identity-profession").hidden = !state.profileProfession;
+
+      const photo = $("profile-identity-photo");
+      if (state.profileAvatarUrl) photo.src = state.profileAvatarUrl;
+      else photo.removeAttribute("src");
+      photo.alt = state.profileName ? `${state.profileName}'s profile photo` : "Profile photo";
+      photo.hidden = !state.profileAvatarUrl;
+      $("profile-identity-initials").textContent = profileInitials(name);
+      $("profile-identity-initials").hidden = Boolean(state.profileAvatarUrl);
+
+      const tabPhoto = $("profile-tab-avatar");
+      const tabInitials = $("profile-tab-initials");
+      const tabUserIcon = $("profile-tab-user-icon");
+      if (state.profileAvatarUrl) tabPhoto.src = state.profileAvatarUrl;
+      else tabPhoto.removeAttribute("src");
+      tabPhoto.hidden = !currentUser || !state.profileAvatarUrl;
+      tabInitials.textContent = profileInitials(name);
+      tabInitials.hidden = !currentUser || Boolean(state.profileAvatarUrl);
+      tabUserIcon.hidden = Boolean(currentUser);
     }
 
     function renderAuth() {
@@ -1457,7 +1631,8 @@
       $("auth-name").hidden = authenticated;
       $("auth-message").textContent = authenticated
         ? `Signed in as ${currentUser.email || state.profileName || "account"}.`
-        : "Sign in or create an account to share updates. Watchers and admins can review reports.";
+        : "Sign in to share updates.";
+      renderProfileIdentity();
       renderQueue();
       renderProfileSettings();
       renderAdminControls();
@@ -1481,7 +1656,7 @@
       renderQueue();
       $("report-tab").style.display = showProfile ? "none" : "block";
       $("profile-tab").style.display = showProfile ? "block" : "none";
-      $("drawer-title").textContent = showProfile ? "Profile" : "Share an Update";
+      $("drawer-title").textContent = showProfile ? "Profile" : "Post update";
       backdrop.classList.add("open");
     }
 
@@ -1688,7 +1863,7 @@
         state.currentTab = "profile";
         renderCurrentTab();
         openDrawer(true);
-        showMessage("auth-message", "Sign in or create an account before submitting a report.", true);
+        showMessage("auth-message", "Sign in to share updates.", true);
         return;
       }
       openDrawer(false);
@@ -1704,6 +1879,43 @@
 
     $("open-report").onclick = openReportDrawer;
     $("close-drawer").onclick = closeDrawer;
+    function bindSheetGesture(element, onTap) {
+      let startY = null;
+      let dragged = false;
+      let clickResetTimer = null;
+      element.addEventListener("pointerdown", event => {
+        window.clearTimeout(clickResetTimer);
+        startY = event.clientY;
+        dragged = false;
+        element.setPointerCapture(event.pointerId);
+      });
+      element.addEventListener("pointerup", event => {
+        if (startY === null) return;
+        const distance = event.clientY - startY;
+        if (Math.abs(distance) > 12) {
+          dragged = true;
+          setSheetExpanded(distance < 0);
+          clickResetTimer = window.setTimeout(() => { dragged = false; }, 500);
+        }
+        startY = null;
+      });
+      element.addEventListener("pointercancel", () => {
+        startY = null;
+        dragged = false;
+      });
+      element.addEventListener("click", event => {
+        if (dragged) {
+          window.clearTimeout(clickResetTimer);
+          dragged = false;
+          event.preventDefault();
+          return;
+        }
+        onTap();
+      });
+    }
+    bindSheetGesture($("sheet-handle"), () => setSheetExpanded(!state.sheetExpanded));
+    bindSheetGesture($("sheet-peek"), () => setSheetExpanded(true));
+    $("sheet-collapse").addEventListener("click", () => setSheetExpanded(false));
     backdrop.addEventListener("click", event => {
       if (event.target === backdrop) closeDrawer();
     });
@@ -1762,7 +1974,7 @@
       }
       if (!currentUser) {
         openDrawer(true);
-        showMessage("auth-message", "Sign in or create an account before submitting a report.", true);
+        showMessage("auth-message", "Sign in to share updates.", true);
         return;
       }
 
