@@ -494,7 +494,7 @@
     .map-recenter {
       position: absolute;
       right: 12px;
-      bottom: 94px;
+      bottom: 84px;
       z-index: 600;
       display: grid;
       width: 40px;
@@ -705,7 +705,6 @@
     .tab-icon { display: grid; width: 22px; height: 22px; place-items: center; line-height: 1; }
     .tab-icon svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .tab-profile-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
-    .tab-profile-initials { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: #e8e8ed; color: #55555a; font-size: 9px; font-weight: 700; }
     .tab.active { color: var(--blue); }
     .tab-report .tab-icon {
       display: grid;
@@ -832,7 +831,7 @@
       </main>
       <section class="app-page" id="updates-view" hidden>
         <h1 class="page-title">Road Updates</h1>
-        <p class="page-note">The latest reported status for each corridor segment.</p>
+        <p class="page-note">Latest road updates.</p>
         <p class="notice" id="updates-demo-note" hidden>Demo status</p>
         <div id="updates-feed"></div>
       </section>
@@ -852,7 +851,6 @@
         <span class="tab-icon" id="profile-icon-wrapper">
           <svg id="profile-tab-user-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>
           <img class="tab-profile-avatar" id="profile-tab-avatar" alt="" hidden />
-          <span class="tab-profile-initials" id="profile-tab-initials" hidden></span>
         </span><span>Profile</span>
       </button>
     </nav>
@@ -888,7 +886,7 @@
           <input id="rep-cause" required maxlength="300" placeholder="e.g., Rockslide at Komila, one lane open" />
 
           <div id="demo-author-row">
-            <label for="rep-author">Your Name (for contributor credit)</label>
+            <label for="rep-author">Name</label>
             <input id="rep-author" value="You (Community)" />
           </div>
 
@@ -896,7 +894,7 @@
             <button type="submit" class="btn btn-primary">Post update</button>
           </div>
         </form>
-        <div class="notice" id="mode-notice">Demo only. Reports stay in this session.</div>
+        <div class="notice" id="mode-notice">Demo only.</div>
         <p class="notice" id="report-status" role="status" aria-live="polite" hidden></p>
       </div>
 
@@ -1272,10 +1270,9 @@
       if (window.innerWidth >= 700) return { padding: [30, 30] };
       const topControlsBottom = document.querySelector(".map-top-overlay").getBoundingClientRect().bottom;
       const sheetInset = $("sheet").offsetHeight + 12;
-      const recenterInset = 94 + $("recenter-map").offsetHeight + 12;
       return {
         paddingTopLeft: [24, Math.ceil(topControlsBottom + 12)],
-        paddingBottomRight: [24, Math.max(sheetInset, recenterInset)]
+        paddingBottomRight: [24, sheetInset]
       };
     }
 
@@ -1346,7 +1343,7 @@
         const meta = document.createElement("div");
         meta.className = "meta-row";
         const verifier = document.createElement("span");
-        verifier.textContent = segment.credit === "Unconfirmed" ? "Unconfirmed" : `Verified by: ${segment.credit}`;
+        verifier.textContent = segment.credit === "Unconfirmed" ? "Unconfirmed" : `By ${segment.credit}`;
         const time = document.createElement("span");
         time.className = "timestamp";
         time.textContent = relativeTime(segment.updatedAt);
@@ -1424,7 +1421,7 @@
       badge.textContent = seg.status;
       badge.className = `badge ${seg.status}`;
       $("seg-cause").textContent = seg.cause;
-      $("seg-credit").textContent = seg.credit === "Unconfirmed" ? "Unconfirmed" : `Verified by: ${seg.credit}`;
+      $("seg-credit").textContent = seg.credit === "Unconfirmed" ? "Unconfirmed" : `By ${seg.credit}`;
       $("seg-time").textContent = relativeTime(seg.updatedAt);
       $("open-report").disabled = false;
     }
@@ -1613,14 +1610,11 @@
       $("profile-identity-initials").hidden = Boolean(state.profileAvatarUrl);
 
       const tabPhoto = $("profile-tab-avatar");
-      const tabInitials = $("profile-tab-initials");
       const tabUserIcon = $("profile-tab-user-icon");
       if (state.profileAvatarUrl) tabPhoto.src = state.profileAvatarUrl;
       else tabPhoto.removeAttribute("src");
       tabPhoto.hidden = !currentUser || !state.profileAvatarUrl;
-      tabInitials.textContent = profileInitials(name);
-      tabInitials.hidden = !currentUser || Boolean(state.profileAvatarUrl);
-      tabUserIcon.hidden = Boolean(currentUser);
+      tabUserIcon.hidden = Boolean(currentUser && state.profileAvatarUrl);
     }
 
     function renderAuth() {
