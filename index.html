@@ -1248,6 +1248,7 @@
 
       button.disabled = true;
       let avatarUrl = state.profileAvatarUrl;
+      let profileUpdated = false;
       const file = $("profile-avatar").files[0];
       try {
         if (file) {
@@ -1274,26 +1275,41 @@
           profession: $("profile-profession").value.trim(),
           mobile_number: $("profile-mobile").value.trim()
         };
-        const { data, error } = await client.from("profiles")
+        const { error } = await client.from("profiles")
           .update(values)
-          .eq("id", currentUser.id)
-          .select("id")
-          .single();
+          .eq("id", currentUser.id);
         if (error) throw error;
-        if (!data) throw new Error("Profile was not found.");
+        profileUpdated = true;
 
         state.profileName = values.display_name;
         state.profileAvatarUrl = avatarUrl;
         state.profileAddress = values.address;
         state.profileProfession = values.profession;
         state.profileMobileNumber = values.mobile_number;
+        renderAuth();
+
+        const { data: privateProfileData, error: privateProfileError } =
+          await client.rpc("get_my_profile_private");
+        if (privateProfileError) {
+          throw new Error(`Private fields could not be reloaded: ${privateProfileError.message}`);
+        }
+        const privateProfile = privateProfileData?.[0];
+        state.profileAddress = privateProfile?.address || "";
+        state.profileProfession = privateProfile?.profession || "";
+        state.profileMobileNumber = privateProfile?.mobile_number || "";
         $("profile-avatar").value = "";
         if (avatarPreviewObjectUrl) URL.revokeObjectURL(avatarPreviewObjectUrl);
         avatarPreviewObjectUrl = null;
         renderAuth();
         showMessage("profile-status", "Profile saved.");
       } catch (error) {
-        showMessage("profile-status", `Profile was not saved: ${error.message}`, true);
+        showMessage(
+          "profile-status",
+          profileUpdated
+            ? `Profile saved, but the latest profile data could not be confirmed: ${error.message}`
+            : `Profile was not saved: ${error.message}`,
+          true
+        );
       } finally {
         button.disabled = false;
       }
