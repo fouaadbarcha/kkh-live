@@ -5,6 +5,10 @@ create type public.report_state as enum ('PENDING', 'APPROVED', 'REJECTED');
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null default 'Community member',
+  avatar_url text,
+  address text not null default '',
+  profession text not null default '',
+  mobile_number text not null default '',
   role public.profile_role not null default 'USER',
   approved_reports_count integer not null default 0 check (approved_reports_count >= 0),
   created_at timestamptz not null default now()
@@ -71,6 +75,18 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+create function public.get_my_profile_private()
+returns table (address text, profession text, mobile_number text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select profile_row.address, profile_row.profession, profile_row.mobile_number
+    from public.profiles as profile_row
+    where profile_row.id = (select auth.uid());
+$$;
+
 alter table public.profiles enable row level security;
 alter table public.corridors enable row level security;
 alter table public.segments enable row level security;
@@ -80,6 +96,11 @@ create policy "Profiles are publicly readable"
   on public.profiles for select to anon, authenticated
   using (true);
 
+create policy "Users can update their own profile"
+  on public.profiles for update to authenticated
+  using (id = (select auth.uid()))
+  with check (id = (select auth.uid()));
+
 create policy "Corridors are publicly readable"
   on public.corridors for select to anon, authenticated
   using (true);
@@ -87,6 +108,21 @@ create policy "Corridors are publicly readable"
 create policy "Segments are publicly readable"
   on public.segments for select to anon, authenticated
   using (true);
+
+create policy "Admins can update segments"
+  on public.segments for update to authenticated
+  using (
+    exists (
+      select 1 from public.profiles
+      where id = (select auth.uid()) and role = 'ADMIN'
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles
+      where id = (select auth.uid()) and role = 'ADMIN'
+    )
+  );
 
 create policy "Reports are publicly readable"
   on public.reports for select to anon, authenticated
@@ -99,8 +135,41 @@ create policy "Signed-in users can submit pending reports"
 grant select (id, display_name, approved_reports_count) on public.profiles
   to anon, authenticated;
 grant select (role) on public.profiles to authenticated;
+grant select (avatar_url) on public.profiles to anon, authenticated;
+grant update (display_name, avatar_url, address, profession, mobile_number) on public.profiles
+  to authenticated;
 grant select on public.corridors, public.segments, public.reports to anon, authenticated;
 grant insert (segment_id, observed_status, description) on public.reports to authenticated;
+grant update (status, status_note, verified_by, updated_at) on public.segments to authenticated;
+
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do update set public = excluded.public;
+
+create policy "Users can upload their own avatars"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+create policy "Users can update their own avatars"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  )
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+create policy "Users can read their own avatar objects"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
 
 create function public.approve_report(p_report_id uuid)
 returns void
@@ -183,7 +252,9 @@ end;
 $$;
 
 revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.get_my_profile_private() from public, anon;
 revoke all on function public.approve_report(uuid) from public, anon;
 revoke all on function public.reject_report(uuid, text) from public, anon;
+grant execute on function public.get_my_profile_private() to authenticated;
 grant execute on function public.approve_report(uuid), public.reject_report(uuid, text)
   to authenticated;

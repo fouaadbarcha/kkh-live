@@ -344,6 +344,28 @@
     .notice.error { background: rgba(255, 59, 48, 0.1); color: #b51d14; }
     .auth-actions { display: flex; gap: 8px; margin-top: 10px; }
     .auth-actions .btn { flex: 1; }
+    .admin-panel, .profile-settings {
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      background: var(--surface-solid);
+    }
+    .admin-panel h4, .profile-settings h4 { margin: 0 0 8px; font-size: 14px; }
+    .admin-corridor-pills { margin: 8px 0; }
+    .admin-corridor-pills .pill { font-size: 11px; }
+    .avatar-row { display: flex; align-items: center; gap: 12px; }
+    .avatar-preview {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+    }
+    .status-choice.OPEN { color: #1b7e34; }
+    .status-choice.SLOW { color: #9a5b00; }
+    .status-choice.BLOCKED { color: #b51d14; }
   </style>
 </head>
 <body>
@@ -506,14 +528,60 @@
           <div class="auth-actions">
             <button class="btn btn-primary" id="sign-in" type="button">Sign in</button>
             <button class="btn btn-secondary" id="sign-up" type="button">Sign up</button>
-            <button class="btn btn-secondary" id="sign-out" type="button" hidden>Sign out</button>
           </div>
         </form>
+        <div class="auth-actions">
+          <button class="btn btn-secondary" id="sign-in-google" type="button">Continue with Google</button>
+          <button class="btn btn-secondary" id="sign-out" type="button" hidden>Sign out</button>
+        </div>
+        </section>
+        <section class="profile-settings" id="profile-settings" hidden>
+          <h4>Profile Settings</h4>
+          <form id="profile-form">
+            <label for="profile-display-name">Display Name</label>
+            <input id="profile-display-name" maxlength="80" autocomplete="name" required />
+            <label for="profile-avatar">Profile Picture</label>
+            <div class="avatar-row">
+              <img class="avatar-preview" id="avatar-preview" alt="Profile picture preview" hidden />
+              <input id="profile-avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+            </div>
+            <label for="profile-address">Address</label>
+            <input id="profile-address" maxlength="200" autocomplete="street-address" />
+            <label for="profile-profession">Profession</label>
+            <input id="profile-profession" maxlength="100" autocomplete="organization-title" />
+            <label for="profile-mobile">Mobile Number</label>
+            <input id="profile-mobile" type="tel" maxlength="30" autocomplete="tel" />
+            <div class="actions">
+              <button type="submit" class="btn btn-primary" id="save-profile">Save Profile</button>
+            </div>
+          </form>
+          <p class="notice" id="profile-status" role="status" aria-live="polite" hidden></p>
         </section>
         <div class="meta-row">
           <strong id="profile-name">Contributor Profile</strong>
           <span id="profile-credits">Approved updates: 1</span>
         </div>
+        <section class="admin-panel" id="quick-admin-panel" hidden>
+          <h4>Quick Admin Update</h4>
+          <p class="sheet-sub">Publish a verified status directly to the live map.</p>
+          <div class="pills admin-corridor-pills" id="admin-corridor-pills" aria-label="Filter segments by corridor"></div>
+          <form id="admin-update-form">
+            <label for="admin-segment">Road Segment</label>
+            <select id="admin-segment" required></select>
+            <label for="admin-status">Status</label>
+            <select id="admin-status" required>
+              <option class="status-choice.OPEN" value="OPEN">Open</option>
+              <option class="status-choice.SLOW" value="SLOW">Slow</option>
+              <option class="status-choice.BLOCKED" value="BLOCKED">Blocked</option>
+            </select>
+            <label for="admin-note">Note / Reason (optional)</label>
+            <input id="admin-note" maxlength="300" placeholder="e.g., Landslide cleared" />
+            <div class="actions">
+              <button type="submit" class="btn btn-primary" id="publish-admin-update">Publish Update</button>
+            </div>
+          </form>
+          <p class="notice" id="admin-update-status" role="status" aria-live="polite" hidden></p>
+        </section>
         <h4 style="margin:12px 0 6px; font-size:14px;">Pending Watcher Review Queue</h4>
         <p class="sheet-sub" id="queue-access-note" hidden>Only WATCHER or ADMIN accounts can review pending reports.</p>
         <p class="notice" id="queue-status" role="status" aria-live="polite" hidden></p>
@@ -562,7 +630,12 @@
         author: "Demo commuter"
       }] : [],
       currentRole: "USER",
-      profileName: ""
+      profileName: "",
+      profileAvatarUrl: "",
+      profileAddress: "",
+      profileProfession: "",
+      profileMobileNumber: "",
+      adminCorridor: "all"
     };
 
     const $ = id => document.getElementById(id);
@@ -572,6 +645,7 @@
     const backdrop = $("drawer-backdrop");
     let client = null;
     let currentUser = null;
+    let avatarPreviewObjectUrl = null;
 
     function showMessage(elementId, message, isError = false) {
       const element = $(elementId);
@@ -715,15 +789,74 @@
       });
     }
 
+    function renderAdminControls() {
+      const panel = $("quick-admin-panel");
+      const isAdmin = currentUser && state.currentRole === "ADMIN";
+      panel.hidden = !isAdmin;
+      if (!isAdmin) return;
+
+      const pills = $("admin-corridor-pills");
+      pills.replaceChildren();
+      [{ id: "all", name: "All" }, ...state.corridors].forEach(corridor => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `pill ${state.adminCorridor === corridor.id ? "active" : ""}`;
+        button.textContent = corridor.name;
+        button.addEventListener("click", () => {
+          state.adminCorridor = corridor.id;
+          renderAdminControls();
+        });
+        pills.appendChild(button);
+      });
+
+      const select = $("admin-segment");
+      const previousId = select.value;
+      const filtered = state.segments.filter(segment =>
+        state.adminCorridor === "all" || segment.corridor === state.adminCorridor
+      );
+      select.replaceChildren();
+      filtered.forEach(segment => {
+        const option = document.createElement("option");
+        option.value = segment.id;
+        option.textContent = segment.name;
+        option.selected = segment.id === previousId;
+        select.appendChild(option);
+      });
+      if (filtered.length && !filtered.some(segment => segment.id === previousId)) {
+        select.value = filtered[0].id;
+      }
+      select.disabled = !filtered.length;
+      $("publish-admin-update").disabled = !filtered.length;
+    }
+
+    function renderProfileSettings() {
+      const signedIn = Boolean(currentUser);
+      $("profile-settings").hidden = !signedIn;
+      if (!signedIn) {
+        $("avatar-preview").hidden = true;
+        return;
+      }
+      $("profile-display-name").value = state.profileName || "";
+      $("profile-address").value = state.profileAddress || "";
+      $("profile-profession").value = state.profileProfession || "";
+      $("profile-mobile").value = state.profileMobileNumber || "";
+      const preview = $("avatar-preview");
+      preview.src = state.profileAvatarUrl || "";
+      preview.hidden = !state.profileAvatarUrl;
+    }
+
     function renderAuth() {
       const authenticated = Boolean(currentUser);
       $("auth-form").hidden = authenticated;
       $("sign-out").hidden = !authenticated;
+      $("sign-in-google").hidden = authenticated;
       $("auth-name").hidden = authenticated;
       $("auth-message").textContent = authenticated
         ? `Signed in as ${currentUser.email || state.profileName || "account"}.`
         : "Sign in or create an account to submit reports. Watcher and admin accounts can review reports.";
       renderQueue();
+      renderProfileSettings();
+      renderAdminControls();
     }
 
     function renderAll() {
@@ -732,6 +865,7 @@
       renderSheet();
       renderSelect();
       renderQueue();
+      renderAdminControls();
     }
 
     function openDrawer(showProfile) {
@@ -788,19 +922,32 @@
     async function loadViewerProfile() {
       state.currentRole = "USER";
       state.profileName = "";
+      state.profileAvatarUrl = "";
+      state.profileAddress = "";
+      state.profileProfession = "";
+      state.profileMobileNumber = "";
       state.approvedCount = 0;
       if (!currentUser) {
         renderAuth();
         return;
       }
-      const { data, error } = await client
-        .from("profiles")
-        .select("role,display_name,approved_reports_count")
-        .eq("id", currentUser.id)
-        .single();
-      if (error) throw error;
+      const [profileResult, privateProfileResult] = await Promise.all([
+        client.from("profiles")
+          .select("role,display_name,avatar_url,approved_reports_count")
+          .eq("id", currentUser.id)
+          .single(),
+        client.rpc("get_my_profile_private")
+      ]);
+      if (profileResult.error) throw profileResult.error;
+      if (privateProfileResult.error) throw privateProfileResult.error;
+      const data = profileResult.data;
+      const privateData = privateProfileResult.data?.[0];
       state.currentRole = data.role;
       state.profileName = data.display_name;
+      state.profileAvatarUrl = data.avatar_url || "";
+      state.profileAddress = privateData?.address || "";
+      state.profileProfession = privateData?.profession || "";
+      state.profileMobileNumber = privateData?.mobile_number || "";
       state.approvedCount = data.approved_reports_count;
       renderAuth();
     }
@@ -879,6 +1026,54 @@
 
     window.approveReport = id => reviewReport(id, "approve_report");
     window.rejectReport = id => reviewReport(id, "reject_report");
+
+    async function publishAdminUpdate(event) {
+      event.preventDefault();
+      if (!currentUser || state.currentRole !== "ADMIN") {
+        showMessage("admin-update-status", "Only signed-in ADMIN accounts can publish direct updates.", true);
+        return;
+      }
+
+      const segmentId = $("admin-segment").value;
+      if (!segmentId) {
+        showMessage("admin-update-status", "Choose a road segment before publishing.", true);
+        return;
+      }
+      const status = $("admin-status").value;
+      const note = $("admin-note").value.trim();
+      const update = {
+        status,
+        status_note: note || `Status updated by ${state.profileName || "admin"}`,
+        verified_by: state.profileName || "Admin",
+        updated_at: new Date().toISOString()
+      };
+
+      let result;
+      try {
+        result = await client.from("segments")
+          .update(update)
+          .eq("id", segmentId)
+          .select("id")
+          .single();
+      } catch (error) {
+        showMessage("admin-update-status", `Could not contact Supabase: ${error.message}`, true);
+        return;
+      }
+      if (result.error) {
+        showMessage("admin-update-status", `Update was not published: ${result.error.message}`, true);
+        return;
+      }
+
+      $("admin-note").value = "";
+      showMessage("admin-update-status", "Road status published.");
+      try {
+        await loadRoadData();
+      } catch (error) {
+        showMessage("admin-update-status", `Update was published, but the map could not refresh: ${error.message}`, true);
+      }
+    }
+
+    $("admin-update-form").addEventListener("submit", event => { void publishAdminUpdate(event); });
 
     $("open-report").onclick = () => {
       if (!demoMode && !currentUser) {
@@ -981,6 +1176,20 @@
 
     $("sign-in").addEventListener("click", () => { void authenticate("sign-in"); });
     $("sign-up").addEventListener("click", () => { void authenticate("sign-up"); });
+    $("sign-in-google").addEventListener("click", async () => {
+      if (!client) return;
+      let result;
+      try {
+        result = await client.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: "https://fouaadbarcha.github.io/kkh-live/" }
+        });
+      } catch (error) {
+        showMessage("auth-message", `Could not start Google sign-in: ${error.message}`, true);
+        return;
+      }
+      if (result.error) showMessage("auth-message", result.error.message, true);
+    });
     $("auth-form").addEventListener("submit", event => {
       event.preventDefault();
       void authenticate("sign-in");
@@ -1000,6 +1209,94 @@
       }
       currentUser = null;
       await refreshViewerData();
+    });
+
+    $("profile-avatar").addEventListener("change", () => {
+      const file = $("profile-avatar").files[0];
+      const preview = $("avatar-preview");
+      if (!file) return;
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!allowedTypes.includes(file.type)) {
+        $("profile-avatar").value = "";
+        showMessage("profile-status", "Choose a JPEG, PNG, WebP, or GIF image.", true);
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        $("profile-avatar").value = "";
+        showMessage("profile-status", "Profile pictures must be 5 MB or smaller.", true);
+        return;
+      }
+      if (avatarPreviewObjectUrl) URL.revokeObjectURL(avatarPreviewObjectUrl);
+      avatarPreviewObjectUrl = URL.createObjectURL(file);
+      preview.src = avatarPreviewObjectUrl;
+      preview.hidden = false;
+    });
+
+    $("profile-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!currentUser) {
+        showMessage("profile-status", "Sign in to edit your profile.", true);
+        return;
+      }
+
+      const button = $("save-profile");
+      const displayName = $("profile-display-name").value.trim();
+      if (!displayName) {
+        showMessage("profile-status", "Enter a display name.", true);
+        return;
+      }
+
+      button.disabled = true;
+      let avatarUrl = state.profileAvatarUrl;
+      const file = $("profile-avatar").files[0];
+      try {
+        if (file) {
+          const extensionByType = {
+            "image/jpeg": "jpg",
+            "image/png": "png",
+            "image/webp": "webp",
+            "image/gif": "gif"
+          };
+          const path = `${currentUser.id}/avatar.${extensionByType[file.type]}`;
+          const { error: uploadError } = await client.storage.from("avatars").upload(path, file, {
+            upsert: true,
+            contentType: file.type
+          });
+          if (uploadError) throw uploadError;
+          const { data } = client.storage.from("avatars").getPublicUrl(path);
+          avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
+        }
+
+        const values = {
+          display_name: displayName,
+          avatar_url: avatarUrl || null,
+          address: $("profile-address").value.trim(),
+          profession: $("profile-profession").value.trim(),
+          mobile_number: $("profile-mobile").value.trim()
+        };
+        const { data, error } = await client.from("profiles")
+          .update(values)
+          .eq("id", currentUser.id)
+          .select("id")
+          .single();
+        if (error) throw error;
+        if (!data) throw new Error("Profile was not found.");
+
+        state.profileName = values.display_name;
+        state.profileAvatarUrl = avatarUrl;
+        state.profileAddress = values.address;
+        state.profileProfession = values.profession;
+        state.profileMobileNumber = values.mobile_number;
+        $("profile-avatar").value = "";
+        if (avatarPreviewObjectUrl) URL.revokeObjectURL(avatarPreviewObjectUrl);
+        avatarPreviewObjectUrl = null;
+        renderAuth();
+        showMessage("profile-status", "Profile saved.");
+      } catch (error) {
+        showMessage("profile-status", `Profile was not saved: ${error.message}`, true);
+      } finally {
+        button.disabled = false;
+      }
     });
 
     const viewport = $("viewport");
