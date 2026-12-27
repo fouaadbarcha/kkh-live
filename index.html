@@ -462,6 +462,19 @@
       border-radius: 999px;
       pointer-events: auto;
     }
+    .offline-pill {
+      padding: 5px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--muted);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      font-size: 11px;
+      font-weight: 600;
+      pointer-events: none;
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+    }
     .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
     .live-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16); }
     .demo-label { color: var(--tertiary); font-size: 10px; font-weight: 600; }
@@ -781,6 +794,7 @@
             <span class="demo-label" id="demo-label">Demo</span>
             <span class="summary-counts" id="status-summary" role="status" aria-live="polite">0 Open · 0 Slow · 0 Blocked</span>
           </div>
+          <div class="offline-pill" id="offline-status" role="status" aria-live="polite" hidden>Offline — showing saved data</div>
           <div class="map-corridors" id="corridor-pills" aria-label="Filter by corridor"></div>
         </div>
         <button class="map-recenter" id="recenter-map" type="button" aria-label="Recenter map">
@@ -2209,6 +2223,23 @@
         showMessage("backend-status", "Supabase keys are configured, but the Supabase JS client could not load. Check your network or CDN access.", true);
       }
     }
+  </script>
+  <script>
+    const offlineStatus = document.getElementById("offline-status");
+    function updateOfflineStatus() {
+      offlineStatus.hidden = navigator.onLine;
+    }
+    window.addEventListener("online", updateOfflineStatus);
+    window.addEventListener("offline", updateOfflineStatus);
+    updateOfflineStatus();
+
+    window.addEventListener("load", () => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.warn("Could not register the offline service worker.", error);
+        });
+      }
+    });
   </script>
 </body>
 </html>
