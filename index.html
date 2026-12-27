@@ -416,6 +416,25 @@
     #leaflet-map { width: 100%; height: 100%; background: #e8edf0; }
     .leaflet-container { font-family: inherit; }
     .leaflet-control-attribution { font-size: 9px !important; }
+    .town-label-icon { background: none; border: 0; }
+    .town-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: translate(-50%, -50%);
+      padding: 2px 5px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.76);
+      color: #263238;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.2;
+      text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff;
+      white-space: nowrap;
+      pointer-events: none;
+    }
     .leaflet-control-zoom {
       margin: 135px 12px 0 0 !important;
       border: 0 !important;
@@ -897,6 +916,22 @@
       gilgit_ghizer: [[35.92,74.31],[35.99,74.16],[36.04,73.99],[36.08,73.80],[36.12,73.62],[36.16,73.43],[36.19,73.34]],
       gilgit_nagar: [[35.92,74.31],[36.02,74.37],[36.12,74.43],[36.23,74.50],[36.32,74.59],[36.36,74.66]]
     };
+    const ROAD_GEOMETRY_STORAGE_KEY = "kkhRoadGeometryCacheV1";
+    const isValidLatLngs = coordinates => Array.isArray(coordinates) && coordinates.length > 1 &&
+      coordinates.every(point => Array.isArray(point) && point.length === 2 &&
+        Number.isFinite(point[0]) && Number.isFinite(point[1]));
+    let roadGeometryById = {};
+    try {
+      const cachedRoadGeometry = JSON.parse(localStorage.getItem(ROAD_GEOMETRY_STORAGE_KEY) || "{}");
+      if (cachedRoadGeometry && typeof cachedRoadGeometry === "object" && !Array.isArray(cachedRoadGeometry)) {
+        roadGeometryById = Object.fromEntries(
+          Object.entries(cachedRoadGeometry).filter(([id, coordinates]) => latlngsById[id] && isValidLatLngs(coordinates))
+        );
+      }
+    } catch (error) {
+      console.warn("Could not read cached road geometry.", error);
+    }
+    const roadGeometryRequests = new Map();
     const state = {
       corridor: "all",
       selectedId: demoMode ? "besham_dasu" : null,
@@ -928,12 +963,87 @@
     let client = null;
     let currentUser = null;
     let avatarPreviewObjectUrl = null;
-    const leafletMap = L.map("leaflet-map", { zoomControl: false, scrollWheelZoom: true });
+    const leafletMap = L.map("leaflet-map", {
+      zoomControl: false,
+      scrollWheelZoom: true,
+      maxZoom: 18,
+      zoomSnap: 0.25,
+      zoomDelta: 0.5
+    });
+    leafletMap.createPane("labels");
+    leafletMap.getPane("labels").style.zIndex = 650;
+    leafletMap.getPane("labels").style.pointerEvents = "none";
     const segmentLayers = L.layerGroup().addTo(leafletMap);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5vx7_1_3fa14940e238613aad7678d1", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    const townLabelLayer = L.layerGroup();
+    const kkhTowns = [
+      { name: "Besham", position: [34.988, 72.87] },
+      { name: "Pattan", position: [35.102, 73.006] },
+      { name: "Dasu", position: [35.292, 73.223] },
+      { name: "Chilas", position: [35.419, 74.097] },
+      { name: "Raikot Bridge", position: [35.63, 74.45] },
+      { name: "Jaglot", position: [35.75, 74.63] },
+      { name: "Gilgit", position: [35.92, 74.31] },
+      { name: "Nagar", position: [36.36, 74.66] },
+      { name: "Aliabad", position: [36.307, 74.619] },
+      { name: "Ganish", position: [36.318, 74.685] },
+      { name: "Karimabad", position: [36.316, 74.67] },
+      { name: "Attabad Lake", position: [36.37, 74.87] },
+      { name: "Passu", position: [36.48, 74.89] },
+      { name: "Sost", position: [36.52, 74.85] },
+      { name: "Khunjerab Pass", position: [36.85, 75.43] },
+      { name: "Skardu", position: [35.297, 75.633] },
+      { name: "Gahkuch", position: [36.17, 73.77] }
+    ];
+    function updateTownLabelVisibility() {
+      townLabelLayer.clearLayers();
+      if (leafletMap.getZoom() < 10) {
+        if (leafletMap.hasLayer(townLabelLayer)) {
+          leafletMap.removeLayer(townLabelLayer);
+        }
+        return;
+      }
+      const visibleLabelBounds = [];
+      kkhTowns.forEach(town => {
+        const point = leafletMap.latLngToContainerPoint(town.position);
+        const width = town.name.length * 6 + 14;
+        const bounds = {
+          left: point.x - width / 2 - 4,
+          right: point.x + width / 2 + 4,
+          top: point.y - 11,
+          bottom: point.y + 11
+        };
+        if (bounds.right < 0 || bounds.left > leafletMap.getSize().x ||
+            bounds.bottom < 0 || bounds.top > leafletMap.getSize().y ||
+            visibleLabelBounds.some(other =>
+              bounds.left < other.right && bounds.right > other.left &&
+              bounds.top < other.bottom && bounds.bottom > other.top
+            )) return;
+        visibleLabelBounds.push(bounds);
+        L.marker(town.position, {
+          interactive: false,
+          pane: "labels",
+          icon: L.divIcon({
+            className: "town-label-icon",
+            html: `<span class="town-label">${town.name}</span>`,
+            iconSize: [0, 0]
+          })
+        }).addTo(townLabelLayer);
+      });
+      if (!leafletMap.hasLayer(townLabelLayer)) {
+        townLabelLayer.addTo(leafletMap);
+      }
+    }
+    leafletMap.on("zoomend moveend", updateTownLabelVisibility);
+    const cartoAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png?key=cb1_5vx7_1_3fa14940e238613aad7678d1", {
+      attribution: cartoAttribution,
       subdomains: "abcd",
-      maxZoom: 20
+      maxZoom: 18
+    }).addTo(leafletMap);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png?key=cb1_5vx7_1_3fa14940e238613aad7678d1", {
+      pane: "labels",
+      subdomains: "abcd",
+      maxZoom: 18
     }).addTo(leafletMap);
     L.control.zoom({ position: "bottomright" }).addTo(leafletMap);
     let hasInitialMapView = false;
@@ -962,12 +1072,52 @@
       return status === "OPEN" ? "#22C55E" : status === "SLOW" ? "#F59E0B" : "#EF4444";
     }
 
+    function loadRoadGeometry(segmentId) {
+      if (roadGeometryById[segmentId]) return Promise.resolve(roadGeometryById[segmentId]);
+      if (roadGeometryRequests.has(segmentId)) return roadGeometryRequests.get(segmentId);
+      const fallback = latlngsById[segmentId];
+      if (!fallback || fallback.length < 2) return Promise.resolve(null);
+      const [startLat, startLng] = fallback[0];
+      const [endLat, endLng] = fallback[fallback.length - 1];
+      const url = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
+      const request = fetch(url).then(response => {
+        if (!response.ok) throw new Error(`OSRM returned HTTP ${response.status}`);
+        return response.json();
+      }).then(data => {
+        const geoJsonCoordinates = data?.routes?.[0]?.geometry?.coordinates;
+        if (!Array.isArray(geoJsonCoordinates) || geoJsonCoordinates.length < 2 ||
+            !geoJsonCoordinates.every(point => Array.isArray(point) && point.length >= 2 &&
+              Number.isFinite(point[0]) && Number.isFinite(point[1]))) {
+          throw new Error("OSRM returned invalid route geometry");
+        }
+        const coordinates = geoJsonCoordinates.map(([lng, lat]) => [lat, lng]);
+        roadGeometryById[segmentId] = coordinates;
+        try {
+          localStorage.setItem(ROAD_GEOMETRY_STORAGE_KEY, JSON.stringify(roadGeometryById));
+        } catch (error) {
+          console.warn("Could not cache road geometry.", error);
+        }
+        return coordinates;
+      }).catch(error => {
+        console.warn(`Using fallback waypoints for ${segmentId}; road routing is unavailable.`, error);
+        return null;
+      }).finally(() => roadGeometryRequests.delete(segmentId));
+      roadGeometryRequests.set(segmentId, request);
+      return request;
+    }
+
     function renderMap() {
       segmentLayers.clearLayers();
       const allCoordinates = [];
       state.segments.forEach(seg => {
-        const coordinates = latlngsById[seg.id];
-        if (!coordinates) return;
+        const fallbackCoordinates = latlngsById[seg.id];
+        if (!fallbackCoordinates) return;
+        const coordinates = roadGeometryById[seg.id] || fallbackCoordinates;
+        if (!roadGeometryById[seg.id]) {
+          loadRoadGeometry(seg.id).then(routedCoordinates => {
+            if (routedCoordinates) renderMap();
+          });
+        }
         allCoordinates.push(...coordinates);
         if (state.corridor !== "all" && seg.corridor !== state.corridor) return;
         const selected = seg.id === state.selectedId;
@@ -979,16 +1129,16 @@
         };
         L.polyline(coordinates, {
           color: "#FFFFFF",
-          weight: selected ? 12 : 9,
-          opacity: 0.9,
+          weight: selected ? 8 : 7,
+          opacity: 0.75,
           lineCap: "round",
           lineJoin: "round",
           interactive: false
         }).addTo(segmentLayers);
         L.polyline(coordinates, {
           color: statusColor(seg.status),
-          weight: selected ? 7 : 5,
-          opacity: selected ? 1 : 0.88,
+          weight: selected ? 5 : 4.5,
+          opacity: selected ? 0.95 : 0.88,
           smoothFactor: 1.2,
           lineCap: "round",
           lineJoin: "round"
