@@ -771,7 +771,7 @@
     async function loadPendingReports() {
       const { data, error } = await client
         .from("reports")
-        .select("id,segment_id,reporter_id,observed_status,description,created_at,profiles(display_name)")
+        .select("id,segment_id,reporter_id,observed_status,description,created_at,profiles!reports_reporter_id_fkey(display_name)")
         .eq("state", "PENDING")
         .order("created_at", { ascending: false });
       if (error) throw error;
