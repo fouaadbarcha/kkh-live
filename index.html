@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f2f2f7" />
+  <meta name="description" content="Community road status for the Karakoram Highway and Gilgit-Baltistan corridors." />
+  <link rel="manifest" href="./manifest.json" />
   <title>KKH Live — Road Status</title>
   <style>
     :root {
@@ -43,6 +46,7 @@
     /* Top bar */
     .topbar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -70,8 +74,20 @@
       box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.2);
     }
 
+    .demo-label {
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: rgba(0, 122, 255, 0.1);
+      color: #0051a8;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
     .pills {
       display: flex;
+      order: 3;
+      flex: 1 0 100%;
       align-items: center;
       gap: 6px;
       overflow-x: auto;
@@ -332,6 +348,7 @@
       <div class="brand">
         <span class="live-dot"></span>
         <span>KKH Live</span>
+        <span class="demo-label">DEMO</span>
       </div>
       <div class="pills" id="corridor-pills">
         <button class="pill active" data-corridor="all">All</button>
@@ -341,7 +358,7 @@
         <button class="pill" data-corridor="ghizer">Ghizer</button>
         <button class="pill" data-corridor="nagar">Nagar</button>
       </div>
-      <button class="icon-btn" id="open-profile">Profile &amp; Queue</button>
+      <button class="icon-btn" id="open-profile">Profile</button>
     </header>
 
     <main class="map-wrap" id="map-wrap">
@@ -407,6 +424,7 @@
     </main>
 
     <section class="sheet" id="sheet">
+      <p class="notice" role="note">Illustrative demo statuses only. Confirm road conditions with local authorities before travel.</p>
       <div class="sheet-head">
         <div>
           <h2 class="sheet-title" id="seg-title">Besham – Pattan – Dasu</h2>
@@ -418,8 +436,8 @@
       <div class="info-card">
         <div id="seg-cause">Landslide near Mattabanda · FWO machinery clearing</div>
         <div class="meta-row">
-          <span id="seg-credit">Verified by: Watcher Tariq</span>
-          <span id="seg-time">12m ago</span>
+          <span id="seg-credit">Verified by: Demo watcher</span>
+          <span id="seg-time">Demo</span>
         </div>
       </div>
 
@@ -462,7 +480,7 @@
           </div>
         </form>
         <div class="notice" id="mode-notice">
-          Running in local demo mode. Paste your Supabase URL &amp; anon key in <code>SUPABASE_CONFIG</code> to sync live.
+          Demo only: reports and watcher actions are stored in this page session. See <code>config.example.js</code> and <code>supabase/schema.sql</code> for backend setup; Supabase is not connected yet.
         </div>
       </div>
 
@@ -478,32 +496,26 @@
   </div>
 
   <script>
-    // Paste your Supabase project details here when ready:
-    const SUPABASE_CONFIG = {
-      url: "",
-      anonKey: ""
-    };
-
     const state = {
       corridor: "all",
       selectedId: "besham_dasu",
       approvedCount: 1,
       segments: [
-        { id: "isb_besham", corridor: "kkh_south", name: "Islamabad – Besham", sub: "N-35 Lower Stretch", status: "OPEN", cause: "Clear traffic flow", credit: "Watcher Bilal", updated: "18m ago", d: "M 290 710 L 265 610" },
-        { id: "besham_dasu", corridor: "kkh_south", name: "Besham – Pattan – Dasu", sub: "Kohistan Bottleneck", status: "BLOCKED", cause: "Landslide near Mattabanda · FWO on site", credit: "Watcher Tariq", updated: "12m ago", d: "M 265 610 L 255 515 L 265 425" },
-        { id: "dasu_gilgit", corridor: "kkh_south", name: "Dasu – Chilas – Gilgit", sub: "Upper Indus Gorge", status: "SLOW", cause: "Road widening work near Chilas", credit: "Ali Raza (Approved)", updated: "34m ago", d: "M 265 425 L 315 335 L 345 245 L 340 175" },
-        { id: "gilgit_khunjerab", corridor: "kkh_north", name: "Gilgit – Hunza – Sost", sub: "KKH North", status: "OPEN", cause: "Clear along Hunza valley", credit: "Watcher Karim", updated: "25m ago", d: "M 340 175 L 365 95" },
-        { id: "jaglot_skardu", corridor: "skardu", name: "Jaglot – Skardu Road", sub: "Skardu Corridor", status: "OPEN", cause: "Open for coaches & cars", credit: "Watcher Rehman", updated: "40m ago", d: "M 345 245 L 485 265" },
-        { id: "gilgit_ghizer", corridor: "ghizer", name: "Gilgit – Ghizer Expressway", sub: "Western Valley", status: "OPEN", cause: "Clear up to Gupis", credit: "Watcher Sher", updated: "1h ago", d: "M 340 175 L 155 175" },
-        { id: "gilgit_nagar", corridor: "nagar", name: "Gilgit – Nagar Expressway", sub: "Nagar Branch", status: "OPEN", cause: "No blocks reported", credit: "Watcher Amin", updated: "50m ago", d: "M 340 175 L 445 135" }
+        { id: "isb_besham", corridor: "kkh_south", name: "Islamabad – Besham", sub: "N-35 Lower Stretch", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 290 710 L 265 610" },
+        { id: "besham_dasu", corridor: "kkh_south", name: "Besham – Pattan – Dasu", sub: "Kohistan Bottleneck", status: "BLOCKED", cause: "Illustrative demo status — not a live report", credit: "Demo watcher", updated: "Demo", d: "M 265 610 L 255 515 L 265 425" },
+        { id: "dasu_gilgit", corridor: "kkh_south", name: "Dasu – Chilas – Gilgit", sub: "Upper Indus Gorge", status: "SLOW", cause: "Illustrative demo status", credit: "Demo contributor", updated: "Demo", d: "M 265 425 L 315 335 L 345 245 L 340 175" },
+        { id: "gilgit_khunjerab", corridor: "kkh_north", name: "Gilgit – Hunza – Sost", sub: "KKH North", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 365 95" },
+        { id: "jaglot_skardu", corridor: "skardu", name: "Jaglot – Skardu Road", sub: "Skardu Corridor", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 345 245 L 485 265" },
+        { id: "gilgit_ghizer", corridor: "ghizer", name: "Gilgit – Ghizer Road", sub: "Western Valley", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 155 175" },
+        { id: "gilgit_nagar", corridor: "nagar", name: "Gilgit – Nagar Road", sub: "Nagar Branch", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 445 135" }
       ],
       pendingReports: [
         {
           id: "rep-1",
           segmentId: "jaglot_skardu",
           status: "SLOW",
-          cause: "Minor stonefall near Roundu",
-          author: "Sanaullah (Commuter)"
+          cause: "Illustrative demo report",
+          author: "Demo commuter"
         }
       ]
     };
@@ -550,24 +562,48 @@
     function renderQueue() {
       document.getElementById("profile-credits").textContent = `Approved updates: ${state.approvedCount}`;
       const list = document.getElementById("queue-list");
+      list.replaceChildren();
       if (!state.pendingReports.length) {
-        list.innerHTML = `<p class="sheet-sub">No pending reports right now.</p>`;
+        const empty = document.createElement("p");
+        empty.className = "sheet-sub";
+        empty.textContent = "No pending reports right now.";
+        list.appendChild(empty);
         return;
       }
-      list.innerHTML = state.pendingReports.map(r => {
+      state.pendingReports.forEach(r => {
         const seg = state.segments.find(s => s.id === r.segmentId);
-        return `
-          <div class="queue-item">
-            <div><strong>${seg ? seg.name : r.segmentId}</strong> → <span class="badge ${r.status}">${r.status}</span></div>
-            <div style="margin-top:4px;">${r.cause}</div>
-            <div class="sheet-sub">By ${r.author}</div>
-            <div class="queue-actions">
-              <button class="btn-sm approve" onclick="approveReport('${r.id}')">Approve &amp; Credit</button>
-              <button class="btn-sm reject" onclick="rejectReport('${r.id}')">Reject</button>
-            </div>
-          </div>
-        `;
-      }).join("");
+        const item = document.createElement("div");
+        item.className = "queue-item";
+
+        const heading = document.createElement("div");
+        const segmentName = document.createElement("strong");
+        segmentName.textContent = seg ? seg.name : r.segmentId;
+        const status = document.createElement("span");
+        status.className = `badge ${r.status}`;
+        status.textContent = r.status;
+        heading.append(segmentName, document.createTextNode(" → "), status);
+
+        const cause = document.createElement("div");
+        cause.style.marginTop = "4px";
+        cause.textContent = r.cause;
+        const author = document.createElement("div");
+        author.className = "sheet-sub";
+        author.textContent = `By ${r.author}`;
+
+        const actions = document.createElement("div");
+        actions.className = "queue-actions";
+        const approve = document.createElement("button");
+        approve.className = "btn-sm approve";
+        approve.textContent = "Approve & Credit";
+        approve.addEventListener("click", () => window.approveReport(r.id));
+        const reject = document.createElement("button");
+        reject.className = "btn-sm reject";
+        reject.textContent = "Reject";
+        reject.addEventListener("click", () => window.rejectReport(r.id));
+        actions.append(approve, reject);
+        item.append(heading, cause, author, actions);
+        list.appendChild(item);
+      });
     }
 
     window.approveReport = function(id) {
