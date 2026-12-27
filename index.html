@@ -23,6 +23,7 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
 
     html, body {
       margin: 0;
@@ -340,6 +341,9 @@
       color: #0051a8;
       font-size: 12px;
     }
+    .notice.error { background: rgba(255, 59, 48, 0.1); color: #b51d14; }
+    .auth-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .auth-actions .btn { flex: 1; }
   </style>
 </head>
 <body>
@@ -348,7 +352,7 @@
       <div class="brand">
         <span class="live-dot"></span>
         <span>KKH Live</span>
-        <span class="demo-label">DEMO</span>
+        <span class="demo-label" id="demo-label">DEMO</span>
       </div>
       <div class="pills" id="corridor-pills">
         <button class="pill active" data-corridor="all">All</button>
@@ -360,6 +364,7 @@
       </div>
       <button class="icon-btn" id="open-profile">Profile</button>
     </header>
+    <p class="notice error" id="backend-status" role="status" aria-live="polite" hidden></p>
 
     <main class="map-wrap" id="map-wrap">
       <svg id="kkh-map" viewBox="0 0 600 760" aria-label="KKH Live corridor map">
@@ -424,7 +429,8 @@
     </main>
 
     <section class="sheet" id="sheet">
-      <p class="notice" role="note">Illustrative demo statuses only. Confirm road conditions with local authorities before travel.</p>
+      <p class="notice" id="demo-status-note" role="note">Illustrative demo statuses only. Confirm road conditions with local authorities before travel.</p>
+      <p class="notice" id="travel-note" role="note" hidden>Road conditions can change quickly. Confirm locally before travel.</p>
       <div class="sheet-head">
         <div>
           <h2 class="sheet-title" id="seg-title">Besham – Pattan – Dasu</h2>
@@ -434,7 +440,7 @@
       </div>
 
       <div class="info-card">
-        <div id="seg-cause">Landslide near Mattabanda · FWO machinery clearing</div>
+        <div id="seg-cause">Illustrative demo status — not a live report</div>
         <div class="meta-row">
           <span id="seg-credit">Verified by: Demo watcher</span>
           <span id="seg-time">Demo</span>
@@ -472,8 +478,10 @@
           <label for="rep-cause">What is happening?</label>
           <input id="rep-cause" required placeholder="e.g., Rockslide at Komila, single lane open" />
 
-          <label for="rep-author">Your Name (for contributor credit)</label>
-          <input id="rep-author" value="You (Community)" required />
+          <div id="demo-author-row">
+            <label for="rep-author">Your Name (for contributor credit)</label>
+            <input id="rep-author" value="You (Community)" />
+          </div>
 
           <div class="actions">
             <button type="submit" class="btn btn-primary">Submit Pending Report</button>
@@ -482,58 +490,107 @@
         <div class="notice" id="mode-notice">
           Demo only: reports and watcher actions are stored in this page session. See <code>config.example.js</code> and <code>supabase/schema.sql</code> for backend setup; Supabase is not connected yet.
         </div>
+        <p class="notice" id="report-status" role="status" aria-live="polite" hidden></p>
       </div>
 
       <div id="profile-tab" style="display:none; margin-top:14px; border-top:1px solid var(--hairline); padding-top:12px;">
+        <section id="auth-panel">
+        <p class="sheet-sub" id="auth-message">Sign in to submit reports or review the watcher queue.</p>
+        <form id="auth-form">
+          <label for="auth-name">Display name (for new accounts)</label>
+          <input id="auth-name" autocomplete="name" maxlength="80" placeholder="Your name" />
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" autocomplete="email" required />
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required />
+          <div class="auth-actions">
+            <button class="btn btn-primary" id="sign-in" type="button">Sign in</button>
+            <button class="btn btn-secondary" id="sign-up" type="button">Sign up</button>
+            <button class="btn btn-secondary" id="sign-out" type="button" hidden>Sign out</button>
+          </div>
+        </form>
+        </section>
         <div class="meta-row">
           <strong id="profile-name">Contributor Profile</strong>
           <span id="profile-credits">Approved updates: 1</span>
         </div>
         <h4 style="margin:12px 0 6px; font-size:14px;">Pending Watcher Review Queue</h4>
+        <p class="sheet-sub" id="queue-access-note" hidden>Only WATCHER or ADMIN accounts can review pending reports.</p>
+        <p class="notice" id="queue-status" role="status" aria-live="polite" hidden></p>
         <div id="queue-list"></div>
       </div>
     </div>
   </div>
 
+  <script src="./config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="window.supabaseClientUnavailable = true"></script>
   <script>
+    const demoSegments = [
+      { id: "isb_besham", corridor: "kkh_south", name: "Islamabad – Besham", sub: "N-35 Lower Stretch", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 290 710 L 265 610" },
+      { id: "besham_dasu", corridor: "kkh_south", name: "Besham – Pattan – Dasu", sub: "Kohistan Bottleneck", status: "BLOCKED", cause: "Illustrative demo status — not a live report", credit: "Demo watcher", updated: "Demo", d: "M 265 610 L 255 515 L 265 425" },
+      { id: "dasu_gilgit", corridor: "kkh_south", name: "Dasu – Chilas – Gilgit", sub: "Upper Indus Gorge", status: "SLOW", cause: "Illustrative demo status", credit: "Demo contributor", updated: "Demo", d: "M 265 425 L 315 335 L 345 245 L 340 175" },
+      { id: "gilgit_khunjerab", corridor: "kkh_north", name: "Gilgit – Hunza – Sost", sub: "KKH North", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 365 95" },
+      { id: "jaglot_skardu", corridor: "skardu", name: "Jaglot – Skardu Road", sub: "Skardu Corridor", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 345 245 L 485 265" },
+      { id: "gilgit_ghizer", corridor: "ghizer", name: "Gilgit – Ghizer Road", sub: "Western Valley", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 155 175" },
+      { id: "gilgit_nagar", corridor: "nagar", name: "Gilgit – Nagar Road", sub: "Nagar Branch", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 445 135" }
+    ];
+    const demoCorridors = [
+      { id: "kkh_south", name: "KKH South" },
+      { id: "kkh_north", name: "KKH North" },
+      { id: "skardu", name: "Skardu" },
+      { id: "ghizer", name: "Ghizer" },
+      { id: "nagar", name: "Nagar" }
+    ];
+    const configObject = window.KKH_SUPABASE_CONFIG || {};
+    const urlValue = typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : (window.SUPABASE_URL || configObject.SUPABASE_URL);
+    const keyValue = typeof SUPABASE_ANON_KEY !== "undefined" ? SUPABASE_ANON_KEY : (window.SUPABASE_ANON_KEY || configObject.SUPABASE_ANON_KEY);
+    const supabaseUrl = typeof urlValue === "string" ? urlValue.trim() : "";
+    const supabaseAnonKey = typeof keyValue === "string" ? keyValue.trim() : "";
+    const demoMode = !supabaseUrl || !supabaseAnonKey;
+    const geometryById = Object.fromEntries(demoSegments.map(segment => [segment.id, segment.d]));
     const state = {
       corridor: "all",
-      selectedId: "besham_dasu",
-      approvedCount: 1,
-      segments: [
-        { id: "isb_besham", corridor: "kkh_south", name: "Islamabad – Besham", sub: "N-35 Lower Stretch", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 290 710 L 265 610" },
-        { id: "besham_dasu", corridor: "kkh_south", name: "Besham – Pattan – Dasu", sub: "Kohistan Bottleneck", status: "BLOCKED", cause: "Illustrative demo status — not a live report", credit: "Demo watcher", updated: "Demo", d: "M 265 610 L 255 515 L 265 425" },
-        { id: "dasu_gilgit", corridor: "kkh_south", name: "Dasu – Chilas – Gilgit", sub: "Upper Indus Gorge", status: "SLOW", cause: "Illustrative demo status", credit: "Demo contributor", updated: "Demo", d: "M 265 425 L 315 335 L 345 245 L 340 175" },
-        { id: "gilgit_khunjerab", corridor: "kkh_north", name: "Gilgit – Hunza – Sost", sub: "KKH North", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 365 95" },
-        { id: "jaglot_skardu", corridor: "skardu", name: "Jaglot – Skardu Road", sub: "Skardu Corridor", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 345 245 L 485 265" },
-        { id: "gilgit_ghizer", corridor: "ghizer", name: "Gilgit – Ghizer Road", sub: "Western Valley", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 155 175" },
-        { id: "gilgit_nagar", corridor: "nagar", name: "Gilgit – Nagar Road", sub: "Nagar Branch", status: "OPEN", cause: "Illustrative demo status", credit: "Demo watcher", updated: "Demo", d: "M 340 175 L 445 135" }
-      ],
-      pendingReports: [
-        {
-          id: "rep-1",
-          segmentId: "jaglot_skardu",
-          status: "SLOW",
-          cause: "Illustrative demo report",
-          author: "Demo commuter"
-        }
-      ]
+      selectedId: demoMode ? "besham_dasu" : null,
+      approvedCount: demoMode ? 1 : 0,
+      corridors: demoMode ? demoCorridors : [],
+      segments: demoMode ? demoSegments : [],
+      pendingReports: demoMode ? [{
+        id: "rep-1",
+        segmentId: "jaglot_skardu",
+        status: "SLOW",
+        cause: "Illustrative demo report",
+        author: "Demo commuter"
+      }] : [],
+      currentRole: "USER",
+      profileName: ""
     };
 
-    const segLayer = document.getElementById("segments-layer");
-    const repSelect = document.getElementById("rep-segment");
+    const $ = id => document.getElementById(id);
+    const segLayer = $("segments-layer");
+    const repSelect = $("rep-segment");
+    const corridorPills = $("corridor-pills");
+    const backdrop = $("drawer-backdrop");
+    let client = null;
+    let currentUser = null;
+
+    function showMessage(elementId, message, isError = false) {
+      const element = $(elementId);
+      element.textContent = message;
+      element.classList.toggle("error", isError);
+      element.hidden = !message;
+    }
 
     function renderMap() {
-      segLayer.innerHTML = "";
+      segLayer.replaceChildren();
       state.segments.forEach(seg => {
-        if (state.corridor !== "all" && seg.corridor !== state.corridor) return;
+        if ((state.corridor !== "all" && seg.corridor !== state.corridor) || !seg.d) return;
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", seg.d);
         path.setAttribute("class", `seg-line seg-${seg.status.toLowerCase()} ${seg.id === state.selectedId ? "selected" : ""}`);
         path.setAttribute("stroke-width", "10");
         path.addEventListener("click", () => {
           state.selectedId = seg.id;
-          document.getElementById("sheet").classList.remove("collapsed");
+          $("sheet").classList.remove("collapsed");
           renderMap();
           renderSheet();
         });
@@ -543,25 +600,74 @@
 
     function renderSheet() {
       const seg = state.segments.find(s => s.id === state.selectedId) || state.segments[0];
-      document.getElementById("seg-title").textContent = seg.name;
-      document.getElementById("seg-sub").textContent = `${seg.sub} · ${seg.corridor.replace("_", " ").toUpperCase()}`;
-      const badge = document.getElementById("seg-badge");
+      const badge = $("seg-badge");
+      if (!seg) {
+        $("seg-title").textContent = "Road status unavailable";
+        $("seg-sub").textContent = "No road segments are available.";
+        $("seg-cause").textContent = "";
+        $("seg-credit").textContent = "";
+        $("seg-time").textContent = "";
+        badge.textContent = "—";
+        badge.className = "badge";
+        $("open-report").disabled = true;
+        return;
+      }
+
+      state.selectedId = seg.id;
+      $("seg-title").textContent = seg.name;
+      $("seg-sub").textContent = `${seg.sub} · ${corridorName(seg.corridor)}`;
       badge.textContent = seg.status;
       badge.className = `badge ${seg.status}`;
-      document.getElementById("seg-cause").textContent = seg.cause;
-      document.getElementById("seg-credit").textContent = `Verified by: ${seg.credit}`;
-      document.getElementById("seg-time").textContent = seg.updated;
+      $("seg-cause").textContent = seg.cause;
+      $("seg-credit").textContent = `Verified by: ${seg.credit}`;
+      $("seg-time").textContent = seg.updated;
+      $("open-report").disabled = false;
+    }
+
+    function corridorName(id) {
+      return state.corridors.find(corridor => corridor.id === id)?.name || id.replaceAll("_", " ");
+    }
+
+    function renderCorridorPills() {
+      corridorPills.replaceChildren();
+      const choices = [{ id: "all", name: "All" }, ...state.corridors];
+      choices.forEach(corridor => {
+        const button = document.createElement("button");
+        button.className = `pill ${state.corridor === corridor.id ? "active" : ""}`;
+        button.dataset.corridor = corridor.id;
+        button.textContent = corridor.name;
+        button.addEventListener("click", () => {
+          state.corridor = corridor.id;
+          const visible = state.segments.filter(segment => corridor.id === "all" || segment.corridor === corridor.id);
+          if (!visible.some(segment => segment.id === state.selectedId)) state.selectedId = visible[0]?.id || null;
+          renderCorridorPills();
+          renderMap();
+          renderSheet();
+        });
+        corridorPills.appendChild(button);
+      });
     }
 
     function renderSelect() {
-      repSelect.innerHTML = state.segments
-        .map(s => `<option value="${s.id}" ${s.id === state.selectedId ? "selected" : ""}>${s.name}</option>`)
-        .join("");
+      repSelect.replaceChildren();
+      state.segments.forEach(segment => {
+        const option = document.createElement("option");
+        option.value = segment.id;
+        option.textContent = segment.name;
+        option.selected = segment.id === state.selectedId;
+        repSelect.appendChild(option);
+      });
+    }
+
+    function canReviewReports() {
+      return demoMode || state.currentRole === "WATCHER" || state.currentRole === "ADMIN";
     }
 
     function renderQueue() {
-      document.getElementById("profile-credits").textContent = `Approved updates: ${state.approvedCount}`;
-      const list = document.getElementById("queue-list");
+      $("profile-credits").textContent = `Approved updates: ${state.approvedCount}`;
+      $("profile-name").textContent = state.profileName || "Contributor Profile";
+      $("queue-access-note").hidden = canReviewReports() || !state.pendingReports.length;
+      const list = $("queue-list");
       list.replaceChildren();
       if (!state.pendingReports.length) {
         const empty = document.createElement("p");
@@ -570,133 +676,390 @@
         list.appendChild(empty);
         return;
       }
-      state.pendingReports.forEach(r => {
-        const seg = state.segments.find(s => s.id === r.segmentId);
+
+      state.pendingReports.forEach(report => {
+        const segment = state.segments.find(item => item.id === report.segmentId);
         const item = document.createElement("div");
         item.className = "queue-item";
-
         const heading = document.createElement("div");
         const segmentName = document.createElement("strong");
-        segmentName.textContent = seg ? seg.name : r.segmentId;
+        segmentName.textContent = segment ? segment.name : report.segmentId;
         const status = document.createElement("span");
-        status.className = `badge ${r.status}`;
-        status.textContent = r.status;
+        status.className = `badge ${report.status}`;
+        status.textContent = report.status;
         heading.append(segmentName, document.createTextNode(" → "), status);
 
         const cause = document.createElement("div");
         cause.style.marginTop = "4px";
-        cause.textContent = r.cause;
+        cause.textContent = report.cause;
         const author = document.createElement("div");
         author.className = "sheet-sub";
-        author.textContent = `By ${r.author}`;
+        author.textContent = `By ${report.author}`;
+        item.append(heading, cause, author);
 
-        const actions = document.createElement("div");
-        actions.className = "queue-actions";
-        const approve = document.createElement("button");
-        approve.className = "btn-sm approve";
-        approve.textContent = "Approve & Credit";
-        approve.addEventListener("click", () => window.approveReport(r.id));
-        const reject = document.createElement("button");
-        reject.className = "btn-sm reject";
-        reject.textContent = "Reject";
-        reject.addEventListener("click", () => window.rejectReport(r.id));
-        actions.append(approve, reject);
-        item.append(heading, cause, author, actions);
+        if (canReviewReports()) {
+          const actions = document.createElement("div");
+          actions.className = "queue-actions";
+          const approve = document.createElement("button");
+          approve.className = "btn-sm approve";
+          approve.textContent = "Approve & Credit";
+          approve.addEventListener("click", () => { void window.approveReport(report.id); });
+          const reject = document.createElement("button");
+          reject.className = "btn-sm reject";
+          reject.textContent = "Reject";
+          reject.addEventListener("click", () => { void window.rejectReport(report.id); });
+          actions.append(approve, reject);
+          item.appendChild(actions);
+        }
         list.appendChild(item);
       });
     }
 
-    window.approveReport = function(id) {
-      const idx = state.pendingReports.findIndex(r => r.id === id);
-      if (idx === -1) return;
-      const rep = state.pendingReports.splice(idx, 1)[0];
-      const seg = state.segments.find(s => s.id === rep.segmentId);
-      if (seg) {
-        seg.status = rep.status;
-        seg.cause = rep.cause;
-        seg.credit = `${rep.author} (Approved)`;
-        seg.updated = "Just now";
-        state.selectedId = seg.id;
-      }
-      state.approvedCount += 1;
+    function renderAuth() {
+      const authenticated = Boolean(currentUser);
+      $("auth-form").hidden = authenticated;
+      $("sign-out").hidden = !authenticated;
+      $("auth-name").hidden = authenticated;
+      $("auth-message").textContent = authenticated
+        ? `Signed in as ${currentUser.email || state.profileName || "account"}.`
+        : "Sign in or create an account to submit reports. Watcher and admin accounts can review reports.";
+      renderQueue();
+    }
+
+    function renderAll() {
+      renderCorridorPills();
       renderMap();
       renderSheet();
+      renderSelect();
       renderQueue();
-    };
+    }
 
-    window.rejectReport = function(id) {
-      state.pendingReports = state.pendingReports.filter(r => r.id !== id);
+    function openDrawer(showProfile) {
+      renderSelect();
       renderQueue();
-    };
+      $("report-tab").style.display = showProfile ? "none" : "block";
+      $("profile-tab").style.display = showProfile ? "block" : "none";
+      $("drawer-title").textContent = showProfile ? "Profile & Watcher Queue" : "Send Road Report";
+      backdrop.classList.add("open");
+    }
 
-    // Corridor pills
-    document.querySelectorAll("#corridor-pills .pill").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#corridor-pills .pill").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.corridor = btn.dataset.corridor;
-        renderMap();
+    async function loadRoadData() {
+      const [corridorResult, segmentResult] = await Promise.all([
+        client.from("corridors").select("id,name,description,sort_order").order("sort_order"),
+        client.from("segments").select("id,corridor_id,name,description,status,status_note,verified_by,updated_at")
+      ]);
+      if (corridorResult.error) throw corridorResult.error;
+      if (segmentResult.error) throw segmentResult.error;
+      state.corridors = corridorResult.data;
+      state.segments = segmentResult.data.map(segment => ({
+        id: segment.id,
+        corridor: segment.corridor_id,
+        name: segment.name,
+        sub: segment.description || corridorName(segment.corridor_id),
+        status: segment.status,
+        cause: segment.status_note || segment.description || "No status note provided",
+        credit: segment.verified_by || "Not yet verified",
+        updated: new Date(segment.updated_at).toLocaleString(),
+        d: geometryById[segment.id] || ""
+      }));
+      if (!state.segments.some(segment => segment.id === state.selectedId)) {
+        state.selectedId = state.segments[0]?.id || null;
+      }
+      renderAll();
+    }
+
+    async function loadPendingReports() {
+      const { data, error } = await client
+        .from("reports")
+        .select("id,segment_id,reporter_id,observed_status,description,created_at,profiles(display_name)")
+        .eq("state", "PENDING")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      state.pendingReports = data.map(report => ({
+        id: report.id,
+        segmentId: report.segment_id,
+        status: report.observed_status,
+        cause: report.description,
+        author: report.profiles?.display_name || "Community member"
+      }));
+      renderQueue();
+    }
+
+    async function loadViewerProfile() {
+      state.currentRole = "USER";
+      state.profileName = "";
+      state.approvedCount = 0;
+      if (!currentUser) {
+        renderAuth();
+        return;
+      }
+      const { data, error } = await client
+        .from("profiles")
+        .select("role,display_name,approved_reports_count")
+        .eq("id", currentUser.id)
+        .single();
+      if (error) throw error;
+      state.currentRole = data.role;
+      state.profileName = data.display_name;
+      state.approvedCount = data.approved_reports_count;
+      renderAuth();
+    }
+
+    async function loadBackendData() {
+      try {
+        await Promise.all([loadRoadData(), loadPendingReports()]);
+        $("backend-status").hidden = true;
+      } catch (error) {
+        showMessage("backend-status", `Could not load Supabase road data: ${error.message}`, true);
+      }
+    }
+
+    async function refreshViewerData() {
+      try {
+        await Promise.all([loadPendingReports(), loadViewerProfile()]);
+        $("backend-status").hidden = true;
+      } catch (error) {
+        showMessage("backend-status", `Could not load account or pending reports: ${error.message}`, true);
+      }
+    }
+
+    async function reviewReport(reportId, action) {
+      if (demoMode) {
+        const index = state.pendingReports.findIndex(report => report.id === reportId);
+        if (index < 0) return;
+        const report = state.pendingReports[index];
+        if (action === "approve_report") {
+          const segment = state.segments.find(item => item.id === report.segmentId);
+          if (segment) {
+            segment.status = report.status;
+            segment.cause = report.cause;
+            segment.credit = `${report.author} (Approved)`;
+            segment.updated = "Just now";
+            state.selectedId = segment.id;
+          }
+          state.approvedCount += 1;
+          renderMap();
+          renderSheet();
+        }
+        state.pendingReports.splice(index, 1);
+        renderQueue();
+        return;
+      }
+
+      if (!currentUser) {
+        showMessage("queue-status", "Sign in before reviewing reports.", true);
+        return;
+      }
+      if (!canReviewReports()) {
+        showMessage("queue-status", "Only WATCHER or ADMIN accounts can review reports.", true);
+        return;
+      }
+      let rpcResult;
+      try {
+        rpcResult = await client.rpc(action, {
+          p_report_id: reportId,
+          ...(action === "reject_report" ? { p_reason: null } : {})
+        });
+      } catch (error) {
+        showMessage("queue-status", `Could not contact Supabase: ${error.message}`, true);
+        return;
+      }
+      const { error } = rpcResult;
+      if (error) {
+        showMessage("queue-status", `Could not ${action === "approve_report" ? "approve" : "reject"} report: ${error.message}`, true);
+        return;
+      }
+      showMessage("queue-status", action === "approve_report" ? "Report approved and contributor credited." : "Report rejected.");
+      try {
+        await Promise.all([loadRoadData(), refreshViewerData()]);
+      } catch (error) {
+        showMessage("queue-status", `Review completed, but the view could not refresh: ${error.message}`, true);
+      }
+    }
+
+    window.approveReport = id => reviewReport(id, "approve_report");
+    window.rejectReport = id => reviewReport(id, "reject_report");
+
+    $("open-report").onclick = () => {
+      if (!demoMode && !currentUser) {
+        openDrawer(true);
+        showMessage("auth-message", "Sign in or create an account before submitting a report.", true);
+        return;
+      }
+      openDrawer(false);
+    };
+    $("open-profile").onclick = () => openDrawer(true);
+    $("close-drawer").onclick = () => backdrop.classList.remove("open");
+    backdrop.addEventListener("click", event => {
+      if (event.target === backdrop) backdrop.classList.remove("open");
+    });
+    $("toggle-sheet").onclick = () => $("sheet").classList.add("collapsed");
+
+    $("report-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const segmentId = repSelect.value;
+      const status = $("rep-status").value;
+      const description = $("rep-cause").value.trim();
+      if (!segmentId || !description) return;
+
+      if (demoMode) {
+        state.pendingReports.unshift({
+          id: `rep-${Date.now()}`,
+          segmentId,
+          status,
+          cause: description,
+          author: $("rep-author").value.trim() || "Commuter"
+        });
+        $("rep-cause").value = "";
+        showMessage("report-status", "Report added to the local demo queue.");
+        openDrawer(true);
+        return;
+      }
+      if (!currentUser) {
+        openDrawer(true);
+        showMessage("auth-message", "Sign in or create an account before submitting a report.", true);
+        return;
+      }
+
+      let insertResult;
+      try {
+        insertResult = await client.from("reports").insert({
+          segment_id: segmentId,
+          observed_status: status,
+          description
+        });
+      } catch (error) {
+        showMessage("report-status", `Report was not submitted: ${error.message}`, true);
+        return;
+      }
+      const { error } = insertResult;
+      if (error) {
+        showMessage("report-status", `Report was not submitted: ${error.message}`, true);
+        return;
+      }
+      $("rep-cause").value = "";
+      showMessage("report-status", "Report submitted as PENDING. It will affect the road status after watcher approval.");
+      await loadPendingReports().catch(error => {
+        showMessage("backend-status", `Report submitted, but the pending queue could not refresh: ${error.message}`, true);
       });
     });
 
-    // Pan & zoom
-    const viewport = document.getElementById("viewport");
-    const mapWrap = document.getElementById("map-wrap");
-    let scale = 1, tx = 0, ty = 0, dragging = false, startX = 0, startY = 0;
+    async function authenticate(action) {
+      if (demoMode || !client) return;
+      const email = $("auth-email").value.trim();
+      const password = $("auth-password").value;
+      const displayName = $("auth-name").value.trim();
+      if (!email || !password) {
+        showMessage("auth-message", "Enter your email and password.", true);
+        return;
+      }
+      let result;
+      try {
+        result = action === "sign-in"
+          ? await client.auth.signInWithPassword({ email, password })
+          : await client.auth.signUp({
+              email,
+              password,
+              options: { data: { name: displayName || email.split("@")[0] } }
+            });
+      } catch (error) {
+        showMessage("auth-message", `Could not contact Supabase: ${error.message}`, true);
+        return;
+      }
+      if (result.error) {
+        showMessage("auth-message", result.error.message, true);
+        return;
+      }
+      if (action === "sign-up" && !result.data.session) {
+        showMessage("auth-message", "Account created. Check your email to confirm it, then sign in.");
+      } else {
+        currentUser = result.data.user;
+        await refreshViewerData();
+        showMessage("auth-message", `Signed in as ${currentUser.email || "account"}.`);
+      }
+    }
 
+    $("sign-in").addEventListener("click", () => { void authenticate("sign-in"); });
+    $("sign-up").addEventListener("click", () => { void authenticate("sign-up"); });
+    $("auth-form").addEventListener("submit", event => {
+      event.preventDefault();
+      void authenticate("sign-in");
+    });
+    $("sign-out").addEventListener("click", async () => {
+      let result;
+      try {
+        result = await client.auth.signOut();
+      } catch (error) {
+        showMessage("auth-message", `Could not sign out: ${error.message}`, true);
+        return;
+      }
+      const { error } = result;
+      if (error) {
+        showMessage("auth-message", error.message, true);
+        return;
+      }
+      currentUser = null;
+      await refreshViewerData();
+    });
+
+    const viewport = $("viewport");
+    const mapWrap = $("map-wrap");
+    let scale = 1, tx = 0, ty = 0, dragging = false, startX = 0, startY = 0;
     function applyTransform() {
       viewport.setAttribute("transform", `translate(${tx}, ${ty}) scale(${scale})`);
     }
-    document.getElementById("zoom-in").onclick = () => { scale = Math.min(2.6, +(scale + 0.25).toFixed(2)); applyTransform(); };
-    document.getElementById("zoom-out").onclick = () => { scale = Math.max(0.75, +(scale - 0.25).toFixed(2)); applyTransform(); };
-    document.getElementById("zoom-reset").onclick = () => { scale = 1; tx = 0; ty = 0; applyTransform(); };
-
-    mapWrap.addEventListener("pointerdown", e => {
+    $("zoom-in").onclick = () => { scale = Math.min(2.6, +(scale + 0.25).toFixed(2)); applyTransform(); };
+    $("zoom-out").onclick = () => { scale = Math.max(0.75, +(scale - 0.25).toFixed(2)); applyTransform(); };
+    $("zoom-reset").onclick = () => { scale = 1; tx = 0; ty = 0; applyTransform(); };
+    mapWrap.addEventListener("pointerdown", event => {
       dragging = true;
-      startX = e.clientX - tx;
-      startY = e.clientY - ty;
+      startX = event.clientX - tx;
+      startY = event.clientY - ty;
     });
-    window.addEventListener("pointermove", e => {
+    window.addEventListener("pointermove", event => {
       if (!dragging) return;
-      tx = e.clientX - startX;
-      ty = e.clientY - startY;
+      tx = event.clientX - startX;
+      ty = event.clientY - startY;
       applyTransform();
     });
     window.addEventListener("pointerup", () => { dragging = false; });
 
-    // Drawer controls
-    const backdrop = document.getElementById("drawer-backdrop");
-    function openDrawer(showProfile) {
-      renderSelect();
-      renderQueue();
-      document.getElementById("profile-tab").style.display = showProfile ? "block" : "none";
-      document.getElementById("drawer-title").textContent = showProfile ? "Profile & Watcher Queue" : "Send Road Report";
-      backdrop.classList.add("open");
+    if (demoMode) {
+      $("travel-note").hidden = true;
+      renderAll();
+      $("auth-panel").hidden = true;
+      $("demo-author-row").hidden = false;
+      $("demo-status-note").hidden = false;
+    } else {
+      $("demo-label").hidden = true;
+      $("demo-status-note").hidden = true;
+      $("mode-notice").hidden = true;
+      $("travel-note").hidden = false;
+      $("demo-author-row").hidden = true;
+      $("auth-panel").hidden = false;
+      renderAll();
+      if (!window.supabaseClientUnavailable && window.supabase?.createClient) {
+        try {
+          client = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+          void loadBackendData();
+          client.auth.onAuthStateChange((_event, session) => {
+            currentUser = session?.user || null;
+            window.setTimeout(() => { void refreshViewerData(); }, 0);
+          });
+          client.auth.getSession().then(({ data, error }) => {
+            if (error) throw error;
+            currentUser = data.session?.user || null;
+            return refreshViewerData();
+          }).catch(error => {
+            showMessage("backend-status", `Supabase authentication could not initialize: ${error.message}`, true);
+          });
+        } catch (error) {
+          showMessage("backend-status", `Supabase could not initialize: ${error.message}`, true);
+        }
+      } else {
+        showMessage("backend-status", "Supabase keys are configured, but the Supabase JS client could not load. Check your network or CDN access.", true);
+      }
     }
-    document.getElementById("open-report").onclick = () => openDrawer(false);
-    document.getElementById("open-profile").onclick = () => openDrawer(true);
-    document.getElementById("close-drawer").onclick = () => backdrop.classList.remove("open");
-    backdrop.addEventListener("click", e => { if (e.target === backdrop) backdrop.classList.remove("open"); });
-
-    document.getElementById("toggle-sheet").onclick = () => {
-      document.getElementById("sheet").classList.add("collapsed");
-    };
-
-    document.getElementById("report-form").addEventListener("submit", e => {
-      e.preventDefault();
-      state.pendingReports.unshift({
-        id: "rep-" + Date.now(),
-        segmentId: repSelect.value,
-        status: document.getElementById("rep-status").value,
-        cause: document.getElementById("rep-cause").value.trim(),
-        author: document.getElementById("rep-author").value.trim() || "Commuter"
-      });
-      document.getElementById("rep-cause").value = "";
-      openDrawer(true);
-    });
-
-    renderMap();
-    renderSheet();
   </script>
 </body>
 </html>

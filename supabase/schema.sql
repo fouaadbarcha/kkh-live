@@ -98,6 +98,7 @@ create policy "Signed-in users can submit pending reports"
 
 grant select (id, display_name, approved_reports_count) on public.profiles
   to anon, authenticated;
+grant select (role) on public.profiles to authenticated;
 grant select on public.corridors, public.segments, public.reports to anon, authenticated;
 grant insert (segment_id, observed_status, description) on public.reports to authenticated;
 
