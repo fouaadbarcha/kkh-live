@@ -680,6 +680,7 @@
       z-index: 800;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
+      align-items: center;
       flex: 0 0 auto;
       min-height: calc(70px + env(safe-area-inset-bottom));
       padding: 6px 8px max(6px, env(safe-area-inset-bottom));
@@ -691,6 +692,7 @@
     .tab {
       display: grid;
       align-content: center;
+      align-items: center;
       justify-items: center;
       gap: 3px;
       min-width: 44px;
@@ -698,28 +700,25 @@
       border: 0;
       border-radius: 13px;
       background: transparent;
-      color: #77777e;
+      color: #6e6e73;
       font-size: 11px;
       font-weight: 600;
       letter-spacing: -0.01em;
     }
-    .tab-icon { display: grid; width: 24px; height: 24px; place-items: center; line-height: 1; }
+    .tab-icon { display: grid; width: 42px; height: 42px; place-items: center; line-height: 1; }
     .tab-icon svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .tab-profile-avatar { width: 25px; height: 25px; border: 1.5px solid rgba(60,60,67,.18); border-radius: 50%; object-fit: cover; }
-    .tab.active { color: #0066d6; }
-    .tab.active .tab-profile-avatar { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,122,255,.16); }
+    .tab.active { color: #007aff; }
     .tab-report .tab-icon {
       display: grid;
       width: 42px;
       height: 42px;
       place-items: center;
-      margin-top: -13px;
       border-radius: 50%;
       background: var(--blue);
       color: #fff;
       box-shadow: 0 4px 12px rgba(0,122,255,.28);
     }
-    .tab-report .tab-icon svg { width: 22px; height: 22px; stroke-width: 2.4; }
+    .tab-report .tab-icon svg { width: 24px; height: 24px; stroke-width: 2; }
     .tab-report.active { color: var(--blue); }
     .drawer-backdrop { position: fixed; inset: 0; z-index: 1000; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.28); }
     .drawer-backdrop.open { display: flex; }
@@ -936,7 +935,6 @@
       <button class="tab" id="tab-profile" type="button">
         <span class="tab-icon" id="profile-icon-wrapper">
           <svg id="profile-tab-user-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>
-          <img class="tab-profile-avatar" id="profile-tab-avatar" alt="" hidden />
         </span><span>Profile</span>
       </button>
     </nav>
@@ -1711,12 +1709,6 @@
       $("profile-mobile-value").textContent = state.profileMobileNumber || "Not added";
       $("profile-email-value").textContent = currentUser?.email || "Not available";
 
-      const tabPhoto = $("profile-tab-avatar");
-      const tabUserIcon = $("profile-tab-user-icon");
-      if (avatarUrl) tabPhoto.src = avatarUrl;
-      else tabPhoto.removeAttribute("src");
-      tabPhoto.hidden = !currentUser || !avatarUrl;
-      tabUserIcon.hidden = Boolean(currentUser);
     }
 
     function renderAuth() {
