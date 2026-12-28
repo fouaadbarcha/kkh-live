@@ -351,6 +351,11 @@
       background: var(--surface-solid);
     }
     .admin-panel h4, .profile-settings h4 { margin: 0 0 8px; font-size: 14px; }
+    .team-member-list { display: grid; gap: 8px; margin-top: 12px; }
+    .team-member { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+    .team-member-email { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+    .team-member-role { display: inline-block; margin-left: 6px; padding: 3px 7px; border-radius: 999px; background: rgba(0,122,255,0.1); color: #0051a8; font-size: 10px; font-weight: 700; }
+    .team-member-remove { flex: 0 0 auto; padding: 7px 10px; border: 1px solid var(--hairline); border-radius: 9px; background: #fff; color: #b51d14; font-size: 12px; }
     .admin-corridor-pills { margin: 8px 0; }
     .admin-corridor-pills .pill { font-size: 11px; }
     .avatar-row { display: flex; align-items: center; gap: 12px; }
@@ -1056,9 +1061,27 @@
           </form>
           <p class="notice" id="admin-update-status" role="status" aria-live="polite" hidden></p>
         </section>
+        <section class="admin-panel" id="manage-team-panel" hidden>
+          <h4>Manage Team</h4>
+          <p class="sheet-sub">Add admins and reporters by email. They can be added before their first sign-in.</p>
+          <form id="team-member-form">
+            <label for="team-member-email">Email</label>
+            <input id="team-member-email" type="email" maxlength="254" autocomplete="email" required />
+            <label for="team-member-role">Role</label>
+            <select id="team-member-role" required>
+              <option value="reporter">Reporter</option>
+              <option value="admin">Admin</option>
+            </select>
+            <div class="actions">
+              <button type="submit" class="btn btn-primary" id="add-team-member">Add Member</button>
+            </div>
+          </form>
+          <div class="team-member-list" id="team-member-list" aria-live="polite"></div>
+          <p class="notice" id="team-member-status" role="status" aria-live="polite" hidden></p>
+        </section>
         <section id="review-queue-section" hidden>
           <h4 style="margin:12px 0 6px; font-size:14px;">Waiting for review</h4>
-          <p class="sheet-sub" id="queue-access-note" hidden>Only watchers or admins can review reports.</p>
+          <p class="sheet-sub" id="queue-access-note" hidden>Only admins can review reports.</p>
           <p class="notice" id="queue-status" role="status" aria-live="polite" hidden></p>
           <div id="queue-list"></div>
         </section>
@@ -1137,12 +1160,13 @@
         cause: "Demo status",
         author: "Demo commuter"
       }] : [],
-      currentRole: "USER",
+      currentRole: "user",
       profileName: "",
       profileAvatarUrl: "",
       profileAddress: "",
       profileProfession: "",
       profileMobileNumber: "",
+      teamMembers: [],
       adminCorridor: "all",
       currentTab: "map",
       segmentListOpen: true,
@@ -1152,6 +1176,7 @@
     };
 
     const $ = id => document.getElementById(id);
+    const normalizeEmail = email => typeof email === "string" ? email.trim().toLowerCase() : "";
     const repSelect = $("rep-segment");
     const corridorPills = $("corridor-pills");
     const backdrop = $("drawer-backdrop");
@@ -1576,7 +1601,11 @@
     }
 
     function canReviewReports() {
-      return Boolean(currentUser && (state.currentRole === "WATCHER" || state.currentRole === "ADMIN"));
+      return Boolean(currentUser && state.currentRole === "admin");
+    }
+
+    function canPublishUpdates() {
+      return Boolean(currentUser && (state.currentRole === "admin" || state.currentRole === "reporter"));
     }
 
     function renderQueue() {
@@ -1633,9 +1662,8 @@
 
     function renderAdminControls() {
       const panel = $("quick-admin-panel");
-      const isAdmin = currentUser && state.currentRole === "ADMIN";
-      panel.hidden = !isAdmin;
-      if (!isAdmin) return;
+      panel.hidden = !canPublishUpdates();
+      if (!canPublishUpdates()) return;
 
       const pills = $("admin-corridor-pills");
       pills.replaceChildren();
@@ -1670,6 +1698,48 @@
       }
       select.disabled = !filtered.length;
       $("publish-admin-update").disabled = !filtered.length;
+    }
+
+    function renderManageTeam() {
+      const isAdmin = canReviewReports();
+      const panel = $("manage-team-panel");
+      const list = $("team-member-list");
+      panel.hidden = !isAdmin;
+      list.replaceChildren();
+      if (!isAdmin) return;
+
+      if (!state.teamMembers.length) {
+        const empty = document.createElement("p");
+        empty.className = "sheet-sub";
+        empty.textContent = "No team members found.";
+        list.appendChild(empty);
+        return;
+      }
+
+      const currentEmail = normalizeEmail(currentUser.email);
+      state.teamMembers.forEach(member => {
+        const row = document.createElement("div");
+        row.className = "team-member";
+        const identity = document.createElement("div");
+        identity.className = "team-member-email";
+        identity.appendChild(document.createTextNode(member.email));
+        const badge = document.createElement("span");
+        badge.className = "team-member-role";
+        badge.textContent = member.role === "admin" ? "Admin" : "Reporter";
+        identity.appendChild(badge);
+        row.appendChild(identity);
+
+        if (member.email !== currentEmail) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "team-member-remove";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", `Remove ${member.email} from the team`);
+          remove.addEventListener("click", () => { void removeTeamMember(member.email); });
+          row.appendChild(remove);
+        }
+        list.appendChild(row);
+      });
     }
 
     function renderProfileSettings() {
@@ -1723,6 +1793,7 @@
       renderQueue();
       renderProfileSettings();
       renderAdminControls();
+      renderManageTeam();
     }
 
     function renderAll() {
@@ -1791,38 +1862,113 @@
     }
 
     async function loadViewerProfile() {
-      state.currentRole = "USER";
+      state.currentRole = "user";
       state.profileEditing = false;
       state.profileName = "";
       state.profileAvatarUrl = "";
       state.profileAddress = "";
       state.profileProfession = "";
       state.profileMobileNumber = "";
+      state.teamMembers = [];
       state.approvedCount = 0;
       if (!currentUser) {
         renderAuth();
         return;
       }
-      const [profileResult, privateProfileResult] = await Promise.all([
+      const [profileResult, privateProfileResult, roleResult] = await Promise.all([
         client.from("profiles")
-          .select("role,display_name,avatar_url,approved_reports_count")
+          .select("display_name,avatar_url,approved_reports_count")
           .eq("id", currentUser.id)
           .single(),
-        client.rpc("get_my_profile_private")
+        client.rpc("get_my_profile_private"),
+        client.from("app_roles")
+          .select("role")
+          .eq("email", normalizeEmail(currentUser.email))
+          .maybeSingle()
       ]);
       if (profileResult.error) throw profileResult.error;
       if (privateProfileResult.error) throw privateProfileResult.error;
+      if (roleResult.error) throw roleResult.error;
       const data = profileResult.data;
       const privateData = privateProfileResult.data?.[0];
-      state.currentRole = data.role;
+      state.currentRole = roleResult.data?.role || "user";
       state.profileName = data.display_name;
       state.profileAvatarUrl = data.avatar_url || "";
       state.profileAddress = privateData?.address || "";
       state.profileProfession = privateData?.profession || "";
       state.profileMobileNumber = privateData?.mobile_number || "";
       state.approvedCount = data.approved_reports_count;
+      if (canReviewReports()) {
+        const teamResult = await client.from("app_roles")
+          .select("email,role")
+          .order("email");
+        if (teamResult.error) throw teamResult.error;
+        state.teamMembers = teamResult.data.map(member => ({
+          email: normalizeEmail(member.email),
+          role: member.role
+        }));
+      }
       renderAuth();
     }
+
+    async function addTeamMember(event) {
+      event.preventDefault();
+      if (!canReviewReports()) {
+        showMessage("team-member-status", "Only admins can manage team roles.", true);
+        return;
+      }
+
+      const emailInput = $("team-member-email");
+      if (!emailInput.checkValidity()) {
+        emailInput.reportValidity();
+        return;
+      }
+      const email = normalizeEmail(emailInput.value);
+      const role = $("team-member-role").value;
+      if (email === normalizeEmail(currentUser.email) && role !== "admin") {
+        showMessage("team-member-status", "You cannot change your own role to Reporter.", true);
+        return;
+      }
+
+      $("add-team-member").disabled = true;
+      try {
+        const { error } = await client.from("app_roles")
+          .upsert({ email, role }, { onConflict: "email" });
+        if (error) throw error;
+        emailInput.value = "";
+        showMessage("team-member-status", "Team member saved.");
+        await refreshViewerData();
+      } catch (error) {
+        showMessage("team-member-status", `Could not save team member: ${error.message}`, true);
+      } finally {
+        $("add-team-member").disabled = false;
+      }
+    }
+
+    async function removeTeamMember(email) {
+      if (!canReviewReports()) {
+        showMessage("team-member-status", "Only admins can manage team roles.", true);
+        return;
+      }
+      const normalizedEmail = normalizeEmail(email);
+      if (!normalizedEmail || normalizedEmail === normalizeEmail(currentUser.email)) {
+        showMessage("team-member-status", "You cannot remove your own admin role.", true);
+        return;
+      }
+
+      try {
+        const { error } = await client.from("app_roles")
+          .delete()
+          .eq("email", normalizedEmail);
+        if (error) throw error;
+        showMessage("team-member-status", "Team member removed.");
+        await refreshViewerData();
+      } catch (error) {
+        showMessage("team-member-status", `Could not remove team member: ${error.message}`, true);
+      }
+    }
+
+    $("team-member-form").addEventListener("submit", event => { void addTeamMember(event); });
 
     async function loadBackendData() {
       try {
@@ -1869,7 +2015,7 @@
         return;
       }
       if (!canReviewReports()) {
-        showMessage("queue-status", "Only watchers or admins can review reports.", true);
+        showMessage("queue-status", "Only admins can review reports.", true);
         return;
       }
       let rpcResult;
@@ -1900,8 +2046,8 @@
 
     async function publishAdminUpdate(event) {
       event.preventDefault();
-      if (!currentUser || state.currentRole !== "ADMIN") {
-        showMessage("admin-update-status", "Only signed-in admins can post direct updates.", true);
+      if (!canPublishUpdates()) {
+        showMessage("admin-update-status", "Only signed-in admins and reporters can post direct updates.", true);
         return;
       }
 
@@ -1915,7 +2061,7 @@
       const update = {
         status,
         status_note: note || `Status updated by ${state.profileName || "admin"}`,
-        verified_by: state.profileName || "Admin",
+        verified_by: state.profileName || (state.currentRole === "reporter" ? "Reporter" : "Admin"),
         updated_at: new Date().toISOString()
       };
 
@@ -2069,14 +2215,14 @@
         return;
       }
 
-      if (state.currentRole === "ADMIN") {
+      if (canPublishUpdates()) {
         let result;
         try {
           result = await client.from("segments")
             .update({
               status,
               status_note: description,
-              verified_by: state.profileName || "Admin",
+              verified_by: state.profileName || (state.currentRole === "reporter" ? "Reporter" : "Admin"),
               updated_at: new Date().toISOString()
             })
             .eq("id", segmentId)
@@ -2091,7 +2237,7 @@
           return;
         }
         $("rep-cause").value = "";
-        showMessage("report-status", "Your update is live now. Admin reports do not need approval.");
+        showMessage("report-status", "Your update is live now. Team updates do not need approval.");
         try {
           await loadRoadData();
         } catch (error) {
