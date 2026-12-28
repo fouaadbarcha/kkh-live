@@ -2278,28 +2278,16 @@
       const prompt = document.getElementById("install-prompt");
       const iosSteps = document.getElementById("install-prompt-ios-steps");
       const installButton = document.getElementById("install-prompt-install");
-      const dismissedKey = "kkh_install_dismissed_at";
-      const dismissalPeriod = 7 * 24 * 60 * 60 * 1000;
       const isStandalone =
         window.matchMedia("(display-mode: standalone)").matches ||
         window.navigator.standalone === true;
       const isIOS = /iPhone|iPad|iPod/i.test(window.navigator.userAgent);
       let deferredInstallPrompt = null;
       let delayElapsed = false;
-
-      const isRecentlyDismissed = () => {
-        try {
-          const dismissedAt = Number(window.localStorage.getItem(dismissedKey));
-          const elapsed = Date.now() - dismissedAt;
-          return Number.isFinite(dismissedAt) && dismissedAt > 0 && elapsed >= 0 && elapsed < dismissalPeriod;
-        } catch (error) {
-          console.warn("KKH Live could not read install dismissal preference:", error);
-          return false;
-        }
-      };
+      let dismissedForPage = false;
 
       const showPrompt = () => {
-        if (isStandalone || !delayElapsed || isRecentlyDismissed()) return;
+        if (isStandalone || dismissedForPage || !delayElapsed) return;
         if (isIOS) {
           iosSteps.hidden = false;
           installButton.hidden = true;
@@ -2316,11 +2304,7 @@
       };
 
       const dismissPrompt = () => {
-        try {
-          window.localStorage.setItem(dismissedKey, String(Date.now()));
-        } catch (error) {
-          console.warn("KKH Live could not save install dismissal preference:", error);
-        }
+        dismissedForPage = true;
         hidePrompt();
       };
 
@@ -2340,6 +2324,7 @@
       }
 
       window.addEventListener("appinstalled", () => {
+        dismissedForPage = true;
         deferredInstallPrompt = null;
         hidePrompt();
       });
