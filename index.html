@@ -692,20 +692,22 @@
       display: grid;
       align-content: center;
       justify-items: center;
-      gap: 2px;
+      gap: 3px;
       min-width: 44px;
       min-height: 52px;
       border: 0;
       border-radius: 13px;
       background: transparent;
-      color: var(--tertiary);
-      font-size: 10px;
+      color: #77777e;
+      font-size: 11px;
       font-weight: 600;
+      letter-spacing: -0.01em;
     }
-    .tab-icon { display: grid; width: 22px; height: 22px; place-items: center; line-height: 1; }
-    .tab-icon svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .tab-profile-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
-    .tab.active { color: var(--blue); }
+    .tab-icon { display: grid; width: 24px; height: 24px; place-items: center; line-height: 1; }
+    .tab-icon svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .tab-profile-avatar { width: 25px; height: 25px; border: 1.5px solid rgba(60,60,67,.18); border-radius: 50%; object-fit: cover; }
+    .tab.active { color: #0066d6; }
+    .tab.active .tab-profile-avatar { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,122,255,.16); }
     .tab-report .tab-icon {
       display: grid;
       width: 42px;
@@ -717,7 +719,7 @@
       color: #fff;
       box-shadow: 0 4px 12px rgba(0,122,255,.28);
     }
-    .tab-report .tab-icon svg { width: 22px; height: 22px; stroke-width: 2; }
+    .tab-report .tab-icon svg { width: 22px; height: 22px; stroke-width: 2.4; }
     .tab-report.active { color: var(--blue); }
     .drawer-backdrop { position: fixed; inset: 0; z-index: 1000; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.28); }
     .drawer-backdrop.open { display: flex; }
@@ -755,6 +757,41 @@
     .profile-settings h4, .admin-panel h4 { margin: 0 0 8px; font-size: 15px; letter-spacing: -0.02em; }
     .avatar-row { display: flex; align-items: center; gap: 12px; }
     .avatar-preview { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--bg); }
+    .profile-identity {
+      align-items: flex-start;
+      margin: 12px 0;
+      padding: 16px;
+      border: 1px solid var(--hairline);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .profile-identity-avatar { width: 58px; height: 58px; flex-basis: 58px; border: 1px solid var(--hairline); }
+    .profile-identity-copy { flex: 1; }
+    .profile-identity-copy strong { font-size: 17px; }
+    .profile-detail-list { display: grid; gap: 10px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--hairline); }
+    .profile-detail { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 1.4; }
+    .profile-detail dt { color: var(--muted); }
+    .profile-detail dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+    .profile-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 16px;
+      margin: 18px 0 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+      font-size: 12px;
+    }
+    .profile-footer a { color: var(--muted); text-decoration: none; }
+    .profile-footer a:hover { color: var(--blue); }
+    .google-button { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; font-weight: 650; }
+    .google-button svg { width: 20px; height: 20px; flex: 0 0 20px; }
+    .profile-sign-out { width: 100%; margin-top: 4px; }
+    #edit-profile { width: 100%; }
+    .profile-edit-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .profile-edit-actions .btn { flex: 1; }
+    .sheet[hidden] { display: none; }
+    .sheet { pointer-events: auto; }
     .admin-corridor-pills { display: flex; gap: 6px; overflow-x: auto; }
     .admin-corridor-pills .pill { border: 1px solid var(--hairline); }
     .backend-toast { position: absolute; z-index: 900; top: 8px; left: 12px; right: 12px; margin: 0; }
@@ -848,8 +885,8 @@
               <span class="sheet-peek-title" id="sheet-peek-title">Tap a road for details</span>
               <span class="badge BLOCKED" id="sheet-peek-badge">BLOCKED</span>
             </button>
-            <button class="sheet-collapse" id="sheet-collapse" type="button" aria-label="Collapse road details" hidden>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            <button class="sheet-collapse" id="sheet-collapse" type="button" aria-label="Hide road details" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
             </button>
           </div>
           <div class="sheet-content">
@@ -957,29 +994,28 @@
             <strong id="profile-name">Contributor Profile</strong>
             <span id="profile-identity-profession"></span>
             <span id="profile-credits">0 verified reports</span>
+            <dl class="profile-detail-list">
+              <div class="profile-detail"><dt>Address</dt><dd id="profile-address-value">—</dd></div>
+              <div class="profile-detail"><dt>Mobile</dt><dd id="profile-mobile-value">—</dd></div>
+              <div class="profile-detail"><dt>Email</dt><dd id="profile-email-value">—</dd></div>
+            </dl>
           </div>
         </div>
+        <button class="btn btn-secondary" id="edit-profile" type="button">Edit Profile</button>
         <section id="auth-panel">
-        <p class="sheet-sub" id="auth-message">Sign in to share updates.</p>
-        <form id="auth-form">
-          <label for="auth-name">Name</label>
-          <input id="auth-name" autocomplete="name" maxlength="80" placeholder="Your name" />
-          <label for="auth-email">Email</label>
-          <input id="auth-email" type="email" autocomplete="email" required />
-          <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required />
-          <div class="auth-actions">
-            <button class="btn btn-primary" id="sign-in" type="button">Sign in</button>
-            <button class="btn btn-secondary" id="sign-up" type="button">Sign up</button>
-          </div>
-        </form>
-        <div class="auth-actions">
-          <button class="btn btn-secondary" id="sign-in-google" type="button">Sign in with Google</button>
-          <button class="btn btn-secondary" id="sign-out" type="button" hidden>Sign out</button>
-        </div>
+          <p class="sheet-sub" id="auth-message">Sign in to share updates.</p>
+          <button class="btn btn-secondary google-button" id="sign-in-google" type="button">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.43 37.97 46.98 31.9 46.98 24.55z"/>
+              <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.55 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
         </section>
         <section class="profile-settings" id="profile-settings" hidden>
-          <h4>Profile Settings</h4>
+          <h4>Edit Profile</h4>
           <form id="profile-form">
             <label for="profile-display-name">Name</label>
             <input id="profile-display-name" maxlength="80" autocomplete="name" required />
@@ -994,8 +1030,9 @@
             <input id="profile-profession" maxlength="100" autocomplete="organization-title" />
             <label for="profile-mobile">Mobile</label>
             <input id="profile-mobile" type="tel" maxlength="30" autocomplete="tel" />
-            <div class="actions">
+            <div class="profile-edit-actions">
               <button type="submit" class="btn btn-primary" id="save-profile">Save</button>
+              <button type="button" class="btn btn-secondary" id="cancel-profile">Cancel</button>
             </div>
           </form>
           <p class="notice" id="profile-status" role="status" aria-live="polite" hidden></p>
@@ -1027,6 +1064,13 @@
           <p class="notice" id="queue-status" role="status" aria-live="polite" hidden></p>
           <div id="queue-list"></div>
         </section>
+        <nav class="profile-footer" id="profile-footer" aria-label="Profile information" hidden>
+          <a href="./about.html">About</a>
+          <a href="./how-it-works.html">How It Works</a>
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="./help.html">Help</a>
+        </nav>
+        <button class="btn btn-secondary profile-sign-out" id="sign-out" type="button" hidden>Sign out</button>
       </div>
     </div>
   </div>
@@ -1104,7 +1148,9 @@
       adminCorridor: "all",
       currentTab: "map",
       segmentListOpen: true,
-      sheetExpanded: false
+      sheetExpanded: false,
+      sheetVisible: false,
+      profileEditing: false
     };
 
     const $ = id => document.getElementById(id);
@@ -1435,6 +1481,7 @@
     }
 
     function renderSheet() {
+      $("sheet").hidden = !state.sheetVisible;
       $("sheet").classList.toggle("expanded", state.sheetExpanded);
       $("sheet-handle").setAttribute("aria-expanded", String(state.sheetExpanded));
       $("sheet-handle").setAttribute("aria-label", state.sheetExpanded ? "Collapse road details" : "Expand road details");
@@ -1477,11 +1524,19 @@
 
     function setSheetExpanded(expanded) {
       state.sheetExpanded = expanded;
+      if (expanded) state.sheetVisible = true;
       $("sheet").classList.toggle("expanded", expanded);
+      $("sheet").hidden = !state.sheetVisible;
       $("sheet-handle").setAttribute("aria-expanded", String(expanded));
       $("sheet-handle").setAttribute("aria-label", expanded ? "Collapse road details" : "Expand road details");
       $("sheet-peek").setAttribute("aria-expanded", String(expanded));
       $("sheet-collapse").hidden = !expanded;
+    }
+
+    function hideSheet() {
+      state.sheetVisible = false;
+      state.sheetExpanded = false;
+      $("sheet").hidden = true;
     }
 
     function corridorName(id) {
@@ -1621,19 +1676,13 @@
 
     function renderProfileSettings() {
       const signedIn = Boolean(currentUser);
-      $("profile-settings").hidden = !signedIn;
-      if (!signedIn) {
-        $("avatar-preview").hidden = true;
-        return;
-      }
-      $("profile-display-name").value = state.profileName || "";
-      $("profile-address").value = state.profileAddress || "";
-      $("profile-profession").value = state.profileProfession || "";
-      $("profile-mobile").value = state.profileMobileNumber || "";
+      $("profile-settings").hidden = !signedIn || !state.profileEditing;
+      $("edit-profile").hidden = !signedIn || state.profileEditing;
       const preview = $("avatar-preview");
-      if (state.profileAvatarUrl) preview.src = state.profileAvatarUrl;
+      const avatarUrl = state.profileAvatarUrl || currentUser?.user_metadata?.avatar_url || currentUser?.user_metadata?.picture || "";
+      if (avatarUrl) preview.src = avatarUrl;
       else preview.removeAttribute("src");
-      preview.hidden = !state.profileAvatarUrl;
+      preview.hidden = !avatarUrl;
     }
 
     function profileInitials(name) {
@@ -1647,33 +1696,36 @@
       const name = state.profileName || (currentUser ? "Your profile" : "Contributor Profile");
       $("profile-identity").hidden = !currentUser;
       $("profile-name").textContent = name;
-      $("profile-identity-profession").textContent = state.profileProfession || "";
-      $("profile-identity-profession").hidden = !state.profileProfession;
+      $("profile-identity-profession").textContent = `Profession · ${state.profileProfession || "Not added"}`;
+      $("profile-identity-profession").hidden = false;
 
       const photo = $("profile-identity-photo");
-      if (state.profileAvatarUrl) photo.src = state.profileAvatarUrl;
+      const avatarUrl = state.profileAvatarUrl || currentUser?.user_metadata?.avatar_url || currentUser?.user_metadata?.picture || "";
+      if (avatarUrl) photo.src = avatarUrl;
       else photo.removeAttribute("src");
       photo.alt = state.profileName ? `${state.profileName}'s profile photo` : "Profile photo";
-      photo.hidden = !state.profileAvatarUrl;
+      photo.hidden = !avatarUrl;
       $("profile-identity-initials").textContent = profileInitials(name);
-      $("profile-identity-initials").hidden = Boolean(state.profileAvatarUrl);
+      $("profile-identity-initials").hidden = Boolean(avatarUrl);
+      $("profile-address-value").textContent = state.profileAddress || "Not added";
+      $("profile-mobile-value").textContent = state.profileMobileNumber || "Not added";
+      $("profile-email-value").textContent = currentUser?.email || "Not available";
 
       const tabPhoto = $("profile-tab-avatar");
       const tabUserIcon = $("profile-tab-user-icon");
-      if (state.profileAvatarUrl) tabPhoto.src = state.profileAvatarUrl;
+      if (avatarUrl) tabPhoto.src = avatarUrl;
       else tabPhoto.removeAttribute("src");
-      tabPhoto.hidden = !currentUser || !state.profileAvatarUrl;
-      tabUserIcon.hidden = Boolean(currentUser && state.profileAvatarUrl);
+      tabPhoto.hidden = !currentUser || !avatarUrl;
+      tabUserIcon.hidden = Boolean(currentUser);
     }
 
     function renderAuth() {
       const authenticated = Boolean(currentUser);
-      $("auth-form").hidden = authenticated;
+      $("auth-panel").hidden = authenticated;
+      $("profile-footer").hidden = !authenticated;
       $("sign-out").hidden = !authenticated;
-      $("sign-in-google").hidden = authenticated;
-      $("auth-name").hidden = authenticated;
       $("auth-message").textContent = authenticated
-        ? `Signed in as ${currentUser.email || state.profileName || "account"}.`
+        ? "Your account helps keep road information useful and accountable."
         : "Sign in to share updates.";
       renderProfileIdentity();
       renderQueue();
@@ -1697,9 +1749,11 @@
     function openDrawer(showProfile) {
       renderSelect();
       renderQueue();
+      if (showProfile) state.profileEditing = false;
       $("report-tab").style.display = showProfile ? "none" : "block";
       $("profile-tab").style.display = showProfile ? "block" : "none";
       $("drawer-title").textContent = showProfile ? "Profile" : "Post update";
+      renderProfileSettings();
       backdrop.classList.add("open");
     }
 
@@ -1746,6 +1800,7 @@
 
     async function loadViewerProfile() {
       state.currentRole = "USER";
+      state.profileEditing = false;
       state.profileName = "";
       state.profileAvatarUrl = "";
       state.profileAddress = "";
@@ -1958,13 +2013,14 @@
     }
     bindSheetGesture($("sheet-handle"), () => setSheetExpanded(!state.sheetExpanded));
     bindSheetGesture($("sheet-peek"), () => setSheetExpanded(true));
-    $("sheet-collapse").addEventListener("click", () => setSheetExpanded(false));
+    $("sheet-collapse").addEventListener("click", hideSheet);
     backdrop.addEventListener("click", event => {
       if (event.target === backdrop) closeDrawer();
     });
 
     $("tab-map").addEventListener("click", () => {
       closeDrawer();
+      hideSheet();
       state.currentTab = "map";
       renderCurrentTab();
     });
@@ -2021,6 +2077,37 @@
         return;
       }
 
+      if (state.currentRole === "ADMIN") {
+        let result;
+        try {
+          result = await client.from("segments")
+            .update({
+              status,
+              status_note: description,
+              verified_by: state.profileName || "Admin",
+              updated_at: new Date().toISOString()
+            })
+            .eq("id", segmentId)
+            .select("id")
+            .single();
+        } catch (error) {
+          showMessage("report-status", `Update was not published: ${error.message}`, true);
+          return;
+        }
+        if (result.error) {
+          showMessage("report-status", `Update was not published: ${result.error.message}`, true);
+          return;
+        }
+        $("rep-cause").value = "";
+        showMessage("report-status", "Your update is live now. Admin reports do not need approval.");
+        try {
+          await loadRoadData();
+        } catch (error) {
+          showMessage("report-status", `Update is live, but the map could not refresh: ${error.message}`, true);
+        }
+        return;
+      }
+
       let insertResult;
       try {
         insertResult = await client.from("reports").insert({
@@ -2038,51 +2125,16 @@
         return;
       }
       $("rep-cause").value = "";
-      showMessage("report-status", "Update sent for review. It will affect the map after approval.");
+      showMessage("report-status", "Thank you for looking out for everyone on the road. Your update is in our verification queue; it will go live after our on-ground watchers confirm the details. This check helps reduce false reports and keeps travelers safe.");
       await loadPendingReports().catch(error => {
         showMessage("backend-status", `Report submitted, but the pending queue could not refresh: ${error.message}`, true);
       });
     });
-
-    async function authenticate(action) {
-      if (demoMode || !client) return;
-      const email = $("auth-email").value.trim();
-      const password = $("auth-password").value;
-      const displayName = $("auth-name").value.trim();
-      if (!email || !password) {
-        showMessage("auth-message", "Enter your email and password.", true);
-        return;
-      }
-      let result;
-      try {
-        result = action === "sign-in"
-          ? await client.auth.signInWithPassword({ email, password })
-          : await client.auth.signUp({
-              email,
-              password,
-              options: { data: { name: displayName || email.split("@")[0] } }
-            });
-      } catch (error) {
-        showMessage("auth-message", `Could not contact Supabase: ${error.message}`, true);
-        return;
-      }
-      if (result.error) {
-        showMessage("auth-message", result.error.message, true);
-        return;
-      }
-      if (action === "sign-up" && !result.data.session) {
-        showMessage("auth-message", "Account created. Check your email to confirm it, then sign in.");
-      } else {
-        currentUser = result.data.user;
-        await refreshViewerData();
-        showMessage("auth-message", `Signed in as ${currentUser.email || "account"}.`);
-      }
-    }
-
-    $("sign-in").addEventListener("click", () => { void authenticate("sign-in"); });
-    $("sign-up").addEventListener("click", () => { void authenticate("sign-up"); });
     $("sign-in-google").addEventListener("click", async () => {
-      if (!client) return;
+      if (!client) {
+        showMessage("auth-message", "Google sign-in is unavailable because Supabase is not connected.", true);
+        return;
+      }
       let result;
       try {
         result = await client.auth.signInWithOAuth({
@@ -2094,10 +2146,6 @@
         return;
       }
       if (result.error) showMessage("auth-message", result.error.message, true);
-    });
-    $("auth-form").addEventListener("submit", event => {
-      event.preventDefault();
-      void authenticate("sign-in");
     });
     $("sign-out").addEventListener("click", async () => {
       let result;
@@ -2114,6 +2162,25 @@
       }
       currentUser = null;
       await refreshViewerData();
+    });
+
+    $("edit-profile").addEventListener("click", () => {
+      state.profileEditing = true;
+      $("profile-display-name").value = state.profileName || "";
+      $("profile-address").value = state.profileAddress || "";
+      $("profile-profession").value = state.profileProfession || "";
+      $("profile-mobile").value = state.profileMobileNumber || "";
+      $("profile-avatar").value = "";
+      showMessage("profile-status", "");
+      renderProfileSettings();
+    });
+    $("cancel-profile").addEventListener("click", () => {
+      state.profileEditing = false;
+      $("profile-avatar").value = "";
+      if (avatarPreviewObjectUrl) URL.revokeObjectURL(avatarPreviewObjectUrl);
+      avatarPreviewObjectUrl = null;
+      renderProfileSettings();
+      showMessage("profile-status", "");
     });
 
     $("profile-avatar").addEventListener("change", () => {
@@ -2205,6 +2272,7 @@
         $("profile-avatar").value = "";
         if (avatarPreviewObjectUrl) URL.revokeObjectURL(avatarPreviewObjectUrl);
         avatarPreviewObjectUrl = null;
+        state.profileEditing = false;
         renderAuth();
         showMessage("profile-status", "Profile saved.");
       } catch (error) {

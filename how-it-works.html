@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2f2f7" />
+  <meta name="description" content="How KKH Live shares verified community road updates." />
+  <title>How KKH Live Works</title>
+  <style>
+    :root { color-scheme:light; --bg:#f2f2f7; --ink:#1c1c1e; --muted:#6e6e73; --blue:#007aff; --line:#e5e5ea; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+    main { width:min(100% - 32px,720px); margin:0 auto; padding:env(safe-area-inset-top, 20px) 0 48px; }
+    .back { display:inline-flex; min-height:44px; align-items:center; color:var(--blue); font-size:15px; font-weight:600; text-decoration:none; }
+    header { padding:24px 2px 18px; }
+    .eyebrow { margin:0 0 8px; color:var(--blue); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    h1 { margin:0; font-size:clamp(32px,8vw,44px); letter-spacing:-.045em; line-height:1.05; }
+    .lead { max-width:620px; margin:14px 0 0; color:var(--muted); font-size:18px; line-height:1.5; }
+    article { padding:22px; border:1px solid rgba(60,60,67,.12); border-radius:22px; background:#fff; box-shadow:0 8px 26px rgba(0,0,0,.045); }
+    .step { display:grid; grid-template-columns:34px 1fr; gap:12px; padding:0 0 22px; }
+    .step + .step { padding-top:20px; border-top:1px solid var(--line); }
+    .step:last-of-type { padding-bottom:0; }
+    .number { display:grid; width:32px; height:32px; place-items:center; border-radius:50%; background:rgba(0,122,255,.1); color:var(--blue); font-size:14px; font-weight:700; }
+    h2 { margin:2px 0 6px; font-size:18px; letter-spacing:-.02em; }
+    p { margin:0; color:#3a3a3c; font-size:15px; line-height:1.65; }
+    .statuses { display:grid; gap:10px; margin:22px 0; }
+    .status { padding:13px 15px; border:1px solid var(--line); border-radius:14px; font-size:14px; line-height:1.5; }
+    .status strong { display:block; margin-bottom:2px; }
+    .open strong { color:#187a36; } .slow strong { color:#9a5b00; } .blocked strong { color:#b42318; }
+    .note { margin-top:20px; padding:15px; border-radius:14px; background:#f2f2f7; color:var(--muted); }
+    @media (max-width:480px) { article { padding:19px; border-radius:18px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./index.html">← Back to Map</a>
+    <header>
+      <p class="eyebrow">From a road-side observation to a shared update</p>
+      <h1>How it works</h1>
+      <p class="lead">A straightforward guide to reading the map and to the people who help keep its information dependable.</p>
+    </header>
+    <article>
+      <div class="step">
+        <span class="number">1</span>
+        <div><h2>Check the route before you go</h2><p>Open the map and look at the colored road sections. Choose a corridor to focus on the area you are travelling through. Select a road section only when you want its latest available note and update time. The Updates tab lists the current road updates together for a fuller read.</p></div>
+      </div>
+      <div class="step">
+        <span class="number">2</span>
+        <div><h2>Share what you can actually see</h2><p>If you are safely stopped and have first-hand information, sign in and use Post update. Choose the closest road section, select the status that best describes it, and add a short, specific note: where the issue is, what is happening, and when you observed it. Never use your phone while driving, and do not stop somewhere unsafe to submit a report.</p></div>
+      </div>
+      <div class="step">
+        <span class="number">3</span>
+        <div><h2>Local watchers check reports</h2><p>Community reports are valuable signals, but they are not published as confirmed road conditions immediately. They go to the verification queue so on-ground watchers can compare the observation with what is being seen locally. When the truth can be confirmed, the road status is updated; when details are unclear or outdated, the report is not treated as fact.</p></div>
+      </div>
+      <div class="step">
+        <span class="number">4</span>
+        <div><h2>Use the color as a quick guide</h2><p>The map uses three simple labels to make a fast scan easier. Open means the road is reported open at the latest update. Slow means movement is affected or delayed. Blocked means passage is reported stopped or unavailable. Each label is a snapshot, not a promise about what you will encounter later.</p></div>
+      </div>
+
+      <div class="statuses" aria-label="Road status meanings">
+        <div class="status open"><strong>Open</strong>Reported open at the latest verified update. Conditions can still change along the way.</div>
+        <div class="status slow"><strong>Slow</strong>Expect a delay, restricted movement, or a section that needs extra care.</div>
+        <div class="status blocked"><strong>Blocked</strong>Passage is reported stopped or unavailable. Do not assume there is a safe detour.</div>
+      </div>
+
+      <div class="step">
+        <span class="number">5</span>
+        <div><h2>Verification protects the whole community</h2><p>A wrong report can send people toward a hazard, keep them waiting unnecessarily, or create confusion for those who need the road. Verification adds a human check before a community report changes the public map. We would rather take care with a claim than publish something uncertain as truth.</p></div>
+      </div>
+      <p class="note">Always use your own judgment, follow local instructions, and check with people on the ground before committing to a difficult stretch. KKH Live is helpful context—not an emergency service or a substitute for official directions.</p>
+    </article>
+  </main>
+</body>
+</html>

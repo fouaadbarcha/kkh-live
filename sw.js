@@ -2,9 +2,13 @@ const CACHE_NAME = "kkh-live-v1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
+  "./about.html",
+  "./how-it-works.html",
+  "./privacy.html",
+  "./help.html",
   "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./icons/kkh-live-192.png",
+  "./icons/kkh-live-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -50,7 +54,9 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           return res;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match("./index.html"))
+        )
     );
     return;
   }
