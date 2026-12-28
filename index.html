@@ -462,19 +462,6 @@
       border-radius: 999px;
       pointer-events: auto;
     }
-    .offline-pill {
-      padding: 5px 10px;
-      border: 1px solid rgba(255, 255, 255, 0.7);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.82);
-      color: var(--muted);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-      font-size: 11px;
-      font-weight: 600;
-      pointer-events: none;
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      backdrop-filter: blur(20px) saturate(180%);
-    }
     .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
     .live-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16); }
     .demo-label { color: var(--tertiary); font-size: 10px; font-weight: 600; }
@@ -771,6 +758,55 @@
     .admin-corridor-pills { display: flex; gap: 6px; overflow-x: auto; }
     .admin-corridor-pills .pill { border: 1px solid var(--hairline); }
     .backend-toast { position: absolute; z-index: 900; top: 8px; left: 12px; right: 12px; margin: 0; }
+    .install-prompt {
+      position: fixed;
+      z-index: 2000;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .install-prompt-sheet {
+      width: min(100%, 520px);
+      max-height: 85dvh;
+      overflow-y: auto;
+      padding: 22px 20px max(24px, env(safe-area-inset-bottom));
+      border: 1px solid #E2E8F0;
+      border-radius: 24px 24px 0 0;
+      background: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.16);
+    }
+    .install-prompt-sheet h2 {
+      margin: 0;
+      color: #0F172A;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+    .install-prompt-copy { margin: 8px 0 18px; color: #475569; font-size: 14px; line-height: 1.5; }
+    .install-prompt-steps { display: grid; gap: 8px; margin: 0 0 18px; padding-left: 22px; color: #0F172A; font-size: 14px; line-height: 1.5; }
+    .install-prompt-actions { display: flex; gap: 10px; }
+    .install-prompt-actions button {
+      flex: 1;
+      min-height: 46px;
+      padding: 10px 14px;
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      background: #FFFFFF;
+      color: #0F172A;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .install-prompt-actions .install-prompt-primary { border-color: #0F172A; background: #0F172A; color: #FFFFFF; }
+    @media (min-width: 700px) {
+      .install-prompt { align-items: flex-end; padding-bottom: 24px; }
+      .install-prompt-sheet { border-radius: 24px; }
+    }
     @media (min-width: 700px) {
       .app { max-width: 100%; }
       .sheet { right: 20px; bottom: 16px; left: auto; width: min(390px, 42vw); border-radius: 22px; }
@@ -794,7 +830,6 @@
             <span class="demo-label" id="demo-label">Demo</span>
             <span class="summary-counts" id="status-summary" role="status" aria-live="polite">0 Open · 0 Slow · 0 Blocked</span>
           </div>
-          <div class="offline-pill" id="offline-status" role="status" aria-live="polite" hidden>Offline — showing saved data</div>
           <div class="map-corridors" id="corridor-pills" aria-label="Filter by corridor"></div>
         </div>
         <button class="map-recenter" id="recenter-map" type="button" aria-label="Recenter map">
@@ -2224,22 +2259,116 @@
       }
     }
   </script>
+  <div class="install-prompt" id="install-prompt" hidden>
+    <section class="install-prompt-sheet" role="dialog" aria-modal="true" aria-labelledby="install-prompt-title" aria-describedby="install-prompt-copy">
+      <h2 id="install-prompt-title">Install KKH Live</h2>
+      <p class="install-prompt-copy" id="install-prompt-copy">Add KKH Live to your home screen for quick access to road updates.</p>
+      <ol class="install-prompt-steps" id="install-prompt-ios-steps" hidden>
+        <li>Tap the Share icon (square with ↑) in your browser.</li>
+        <li>Tap Add to Home Screen.</li>
+      </ol>
+      <div class="install-prompt-actions">
+        <button type="button" id="install-prompt-not-now">Not now</button>
+        <button type="button" class="install-prompt-primary" id="install-prompt-install" hidden>Install App</button>
+      </div>
+    </section>
+  </div>
   <script>
-    const offlineStatus = document.getElementById("offline-status");
-    function updateOfflineStatus() {
-      offlineStatus.hidden = navigator.onLine;
-    }
-    window.addEventListener("online", updateOfflineStatus);
-    window.addEventListener("offline", updateOfflineStatus);
-    updateOfflineStatus();
+    (() => {
+      const prompt = document.getElementById("install-prompt");
+      const iosSteps = document.getElementById("install-prompt-ios-steps");
+      const installButton = document.getElementById("install-prompt-install");
+      const dismissedKey = "kkh_install_dismissed_at";
+      const dismissalPeriod = 7 * 24 * 60 * 60 * 1000;
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+      const isIOS = /iPhone|iPad|iPod/i.test(window.navigator.userAgent);
+      let deferredInstallPrompt = null;
+      let delayElapsed = false;
 
-    window.addEventListener("load", () => {
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js").catch(error => {
-          console.warn("Could not register the offline service worker.", error);
+      const isRecentlyDismissed = () => {
+        try {
+          const dismissedAt = Number(window.localStorage.getItem(dismissedKey));
+          const elapsed = Date.now() - dismissedAt;
+          return Number.isFinite(dismissedAt) && dismissedAt > 0 && elapsed >= 0 && elapsed < dismissalPeriod;
+        } catch (error) {
+          console.warn("KKH Live could not read install dismissal preference:", error);
+          return false;
+        }
+      };
+
+      const showPrompt = () => {
+        if (isStandalone || !delayElapsed || isRecentlyDismissed()) return;
+        if (isIOS) {
+          iosSteps.hidden = false;
+          installButton.hidden = true;
+        } else {
+          if (!deferredInstallPrompt) return;
+          iosSteps.hidden = true;
+          installButton.hidden = false;
+        }
+        prompt.hidden = false;
+      };
+
+      const hidePrompt = () => {
+        prompt.hidden = true;
+      };
+
+      const dismissPrompt = () => {
+        try {
+          window.localStorage.setItem(dismissedKey, String(Date.now()));
+        } catch (error) {
+          console.warn("KKH Live could not save install dismissal preference:", error);
+        }
+        hidePrompt();
+      };
+
+      window.addEventListener("load", () => {
+        window.setTimeout(() => {
+          delayElapsed = true;
+          showPrompt();
+        }, 1500);
+      }, { once: true });
+
+      if (!isStandalone && !isIOS) {
+        window.addEventListener("beforeinstallprompt", event => {
+          event.preventDefault();
+          deferredInstallPrompt = event;
+          showPrompt();
         });
       }
-    });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        hidePrompt();
+      });
+
+      installButton.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        const installEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+          await installEvent.prompt();
+          await installEvent.userChoice;
+          hidePrompt();
+        } catch (error) {
+          console.error("KKH Live install prompt failed:", error);
+          hidePrompt();
+        }
+      });
+
+      document.getElementById("install-prompt-not-now").addEventListener("click", dismissPrompt);
+      prompt.addEventListener("click", event => {
+        if (event.target === prompt) dismissPrompt();
+      });
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.error("KKH Live service worker registration failed:", error);
+        });
+      }
+    })();
   </script>
 </body>
 </html>
