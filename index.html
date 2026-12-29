@@ -804,7 +804,17 @@
     .sheet { pointer-events: auto; }
     .admin-corridor-pills { display: flex; gap: 6px; overflow-x: auto; }
     .admin-corridor-pills .pill { border: 1px solid var(--hairline); }
-    .backend-toast { position: absolute; z-index: 900; top: 8px; left: 12px; right: 12px; margin: 0; }
+    .backend-toast {
+      position: absolute;
+      z-index: 900;
+      top: calc(env(safe-area-inset-top, 0px) + 64px);
+      left: 12px;
+      right: 12px;
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      line-height: 1.4;
+    }
     .install-prompt {
       position: fixed;
       z-index: 2000;
@@ -1291,6 +1301,21 @@
       element.classList.toggle("error", isError);
       element.hidden = !message;
     }
+
+    function backendErrorMessage(error) {
+      const detail = error?.message || error;
+      if (!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(String(detail))) {
+        return "You're offline. Showing last saved road updates.";
+      }
+      return "Couldn't load your account or pending reports. Pull to refresh and try again.";
+    }
+
+    window.addEventListener("online", () => {
+      const status = $("backend-status");
+      if (status.textContent === "You're offline. Showing last saved road updates.") {
+        status.hidden = true;
+      }
+    });
 
     function relativeTime(value) {
       if (!value || value === "Demo") return "Just now";
@@ -2164,7 +2189,7 @@
         await Promise.all([loadRoadData(), loadPendingReports()]);
         $("backend-status").hidden = true;
       } catch (error) {
-        showMessage("backend-status", `Could not load Supabase road data: ${error.message}`, true);
+        showMessage("backend-status", backendErrorMessage(error), true);
       }
     }
 
@@ -2173,7 +2198,7 @@
         await Promise.all([loadPendingReports(), loadViewerProfile()]);
         $("backend-status").hidden = true;
       } catch (error) {
-        showMessage("backend-status", `Could not load account or pending reports: ${error.message}`, true);
+        showMessage("backend-status", backendErrorMessage(error), true);
       }
     }
 
@@ -2454,7 +2479,7 @@
       $("rep-cause").value = "";
       showMessage("report-status", "Thank you for looking out for everyone on the road. Your update is in our verification queue; it will go live after our on-ground watchers confirm the details. This check helps reduce false reports and keeps travelers safe.");
       await loadPendingReports().catch(error => {
-        showMessage("backend-status", `Report submitted, but the pending queue could not refresh: ${error.message}`, true);
+        showMessage("backend-status", backendErrorMessage(error), true);
       });
     });
     $("sign-in-google").addEventListener("click", async () => {
@@ -2644,10 +2669,10 @@
             currentUser = data.session?.user || null;
             return refreshViewerData();
           }).catch(error => {
-            showMessage("backend-status", `Supabase authentication could not initialize: ${error.message}`, true);
+            showMessage("backend-status", backendErrorMessage(error), true);
           });
         } catch (error) {
-          showMessage("backend-status", `Supabase could not initialize: ${error.message}`, true);
+          showMessage("backend-status", backendErrorMessage(error), true);
         }
       } else {
         showMessage("backend-status", "Supabase keys are configured, but the Supabase JS client could not load. Check your network or CDN access.", true);
