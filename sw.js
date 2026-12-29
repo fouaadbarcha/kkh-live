@@ -1,4 +1,4 @@
-const CACHE_NAME = "kkh-live-v1";
+const CACHE_NAME = "kkh-live-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -29,6 +29,53 @@ self.addEventListener("activate", (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+
+  let payload;
+  try {
+    payload = event.data.json();
+  } catch (error) {
+    console.error("KKH Live received an invalid push payload.", error);
+    return;
+  }
+
+  const statuses = ["OPEN", "SLOW", "BLOCKED"];
+  const segmentName = typeof payload.segmentName === "string" ? payload.segmentName.trim() : "";
+  const status = statuses.includes(payload.status) ? payload.status : "";
+  if (!segmentName || !status) return;
+
+  const note = typeof payload.note === "string" ? payload.note.trim() : "";
+  event.waitUntil(
+    self.registration.showNotification(`${segmentName} · ${status}`, {
+      body: note || "Road status updated.",
+      icon: "./icons/kkh-live-192.png",
+      badge: "./icons/kkh-live-192.png",
+      tag: `road-update-${payload.segmentId || segmentName}`,
+      data: { segmentId: payload.segmentId || "" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const indexUrl = new URL("./index.html", self.registration.scope);
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const appClient = clients.find((client) => new URL(client.url).origin === indexUrl.origin);
+
+    if (appClient) {
+      if (new URL(appClient.url).pathname !== indexUrl.pathname) {
+        await appClient.navigate(indexUrl.href);
+      }
+      await appClient.focus();
+      return;
+    }
+
+    await self.clients.openWindow(indexUrl.href);
+  })());
 });
 
 self.addEventListener("fetch", (event) => {

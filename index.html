@@ -759,6 +759,12 @@
     .approve { background: var(--blue); color: #fff; }
     .reject { border: 1px solid var(--hairline); background: #fff; color: #991B1B; }
     .profile-settings h4, .admin-panel h4 { margin: 0 0 8px; font-size: 15px; letter-spacing: -0.02em; }
+    .road-alerts-card { display: block; }
+    .road-alerts-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .road-alerts-copy { min-width: 0; }
+    .road-alerts-copy h4 { margin: 0; font-size: 15px; }
+    .road-alerts-copy p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    #road-alerts-toggle { flex: 0 0 auto; min-width: 112px; }
     .avatar-row { display: flex; align-items: center; gap: 12px; }
     .avatar-preview { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--bg); }
     .profile-identity {
@@ -1004,6 +1010,16 @@
             </dl>
           </div>
         </div>
+        <section class="profile-settings road-alerts-card" id="road-alerts-card" aria-labelledby="road-alerts-title">
+          <div class="road-alerts-row">
+            <div class="road-alerts-copy">
+              <h4 id="road-alerts-title">Road Alerts</h4>
+              <p id="road-alerts-note">Get an alert when a road status changes.</p>
+            </div>
+            <button class="btn btn-secondary" id="road-alerts-toggle" type="button" aria-pressed="false">Enable Alerts</button>
+          </div>
+          <p class="notice" id="road-alerts-status" role="status" aria-live="polite" hidden></p>
+        </section>
         <button class="btn btn-secondary" id="edit-profile" type="button">Edit Profile</button>
         <section id="auth-panel">
           <p class="sheet-sub" id="auth-message">Sign in to share updates.</p>
@@ -1172,7 +1188,9 @@
       segmentListOpen: true,
       sheetExpanded: false,
       sheetVisible: false,
-      profileEditing: false
+      profileEditing: false,
+      pushAlertsEnabled: false,
+      pushAlertsBusy: false
     };
 
     const $ = id => document.getElementById(id);
@@ -1753,6 +1771,174 @@
       preview.hidden = !avatarUrl;
     }
 
+    function isStandaloneApp() {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+    }
+
+    function isIOSDevice() {
+      return /iPhone|iPad|iPod/i.test(window.navigator.userAgent) ||
+        (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+    }
+
+    function canUseWebPush() {
+      return window.isSecureContext && "Notification" in window &&
+        "serviceWorker" in navigator && "PushManager" in window;
+    }
+
+    function renderRoadAlerts() {
+      const button = $("road-alerts-toggle");
+      const isIOSWithoutInstall = isIOSDevice() && !isStandaloneApp();
+      const supported = canUseWebPush();
+      button.textContent = state.pushAlertsBusy
+        ? "Saving…"
+        : state.pushAlertsEnabled ? "Alerts On" : "Enable Alerts";
+      button.setAttribute("aria-pressed", String(state.pushAlertsEnabled));
+      button.disabled = !currentUser || state.pushAlertsBusy || !supported || isIOSWithoutInstall;
+      $("road-alerts-note").textContent = isIOSWithoutInstall
+        ? "On iPhone, tap Share → Add to Home Screen to enable road alerts."
+        : !currentUser
+          ? "Sign in to enable alerts on this device."
+          : !supported
+            ? "Push alerts are not supported in this browser."
+            : Notification.permission === "denied"
+              ? "Notifications are blocked in browser settings."
+              : "Get an alert when a road status changes.";
+    }
+
+    async function refreshRoadAlerts() {
+      state.pushAlertsEnabled = false;
+      renderRoadAlerts();
+      if (!currentUser || !canUseWebPush()) return;
+
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription) return;
+        const { data, error } = await client.from("push_subscriptions")
+          .select("endpoint")
+          .eq("endpoint", subscription.endpoint)
+          .eq("user_id", currentUser.id)
+          .maybeSingle();
+        if (error) throw error;
+        state.pushAlertsEnabled = Boolean(data);
+      } catch (error) {
+        showMessage("road-alerts-status", `Could not check road alerts: ${error.message}`, true);
+      } finally {
+        renderRoadAlerts();
+      }
+    }
+
+    async function toggleRoadAlerts() {
+      if (!currentUser || !client) {
+        showMessage("road-alerts-status", "Sign in before enabling road alerts.", true);
+        return;
+      }
+      if (!canUseWebPush()) {
+        showMessage("road-alerts-status", "This browser does not support push notifications.", true);
+        return;
+      }
+      if (isIOSDevice() && !isStandaloneApp()) {
+        showMessage("road-alerts-status", "On iPhone, tap Share → Add to Home Screen to enable road alerts.", true);
+        return;
+      }
+
+      state.pushAlertsBusy = true;
+      renderRoadAlerts();
+      let createdSubscription = false;
+      let subscription = null;
+      try {
+        if (state.pushAlertsEnabled) {
+          const registration = await navigator.serviceWorker.ready;
+          subscription = await registration.pushManager.getSubscription();
+          if (!subscription) {
+            state.pushAlertsEnabled = false;
+            showMessage("road-alerts-status", "This device has no active road-alert subscription.", true);
+            return;
+          }
+          const { error } = await client.from("push_subscriptions")
+            .delete()
+            .eq("endpoint", subscription.endpoint)
+            .eq("user_id", currentUser.id);
+          if (error) throw error;
+          const unsubscribed = await subscription.unsubscribe();
+          if (!unsubscribed) throw new Error("The browser could not unsubscribe this device");
+          state.pushAlertsEnabled = false;
+          showMessage("road-alerts-status", "Road alerts are off on this device.");
+          return;
+        }
+
+        if (Notification.permission === "denied") {
+          throw new Error("Notifications are blocked in browser settings. Allow them for KKH Live to continue.");
+        }
+        const permission = Notification.permission === "granted"
+          ? "granted"
+          : await Notification.requestPermission();
+        if (permission !== "granted") {
+          showMessage("road-alerts-status", "Notification permission was not granted.");
+          return;
+        }
+
+        const registration = await navigator.serviceWorker.ready;
+        subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+          const keyResponse = await fetch(`${supabaseUrl}/functions/v1/send-push`);
+          if (!keyResponse.ok) throw new Error(`Could not load the push key (HTTP ${keyResponse.status})`);
+          const keyData = await keyResponse.json();
+          if (typeof keyData.publicKey !== "string" || !keyData.publicKey) {
+            throw new Error("The push service did not return a public key");
+          }
+          const base64 = keyData.publicKey.replace(/-/g, "+").replace(/_/g, "/");
+          const padding = "=".repeat((4 - base64.length % 4) % 4);
+          const applicationServerKey = Uint8Array.from(
+            atob(base64 + padding),
+            character => character.charCodeAt(0)
+          );
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey
+          });
+          createdSubscription = true;
+        }
+
+        const { data: savedSubscription, error: lookupError } = await client.from("push_subscriptions")
+          .select("endpoint")
+          .eq("endpoint", subscription.endpoint)
+          .eq("user_id", currentUser.id)
+          .maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!savedSubscription) {
+          const key = name => subscription.getKey(name);
+          const p256dh = key("p256dh");
+          const auth = key("auth");
+          if (!p256dh || !auth) throw new Error("The browser did not provide push encryption keys");
+          const { error } = await client.from("push_subscriptions").insert({
+            endpoint: subscription.endpoint,
+            p256dh: btoa(String.fromCharCode(...new Uint8Array(p256dh))),
+            auth: btoa(String.fromCharCode(...new Uint8Array(auth))),
+            user_id: currentUser.id
+          });
+          if (error) throw error;
+        }
+        state.pushAlertsEnabled = true;
+        showMessage("road-alerts-status", "Road alerts are on for this device.");
+      } catch (error) {
+        if (createdSubscription && subscription) {
+          try {
+            await subscription.unsubscribe();
+          } catch (unsubscribeError) {
+            console.error("Could not roll back an unsaved push subscription.", unsubscribeError);
+          }
+        }
+        showMessage("road-alerts-status", `Could not update road alerts: ${error.message}`, true);
+      } finally {
+        state.pushAlertsBusy = false;
+        renderRoadAlerts();
+      }
+    }
+
+    $("road-alerts-toggle").addEventListener("click", () => { void toggleRoadAlerts(); });
+
     function profileInitials(name) {
       const parts = (name || "").trim().split(/\s+/).filter(Boolean);
       return (parts.length > 1
@@ -1790,6 +1976,7 @@
         ? "Your account helps keep road information useful and accountable."
         : "Sign in to share updates.";
       renderProfileIdentity();
+      renderRoadAlerts();
       renderQueue();
       renderProfileSettings();
       renderAdminControls();
@@ -1873,6 +2060,7 @@
       state.approvedCount = 0;
       if (!currentUser) {
         renderAuth();
+        void refreshRoadAlerts();
         return;
       }
       const [profileResult, privateProfileResult, roleResult] = await Promise.all([
@@ -1909,6 +2097,7 @@
         }));
       }
       renderAuth();
+      void refreshRoadAlerts();
     }
 
     async function addTeamMember(event) {
