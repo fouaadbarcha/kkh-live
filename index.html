@@ -1075,9 +1075,9 @@
             <select id="admin-segment" required></select>
             <label for="admin-status">Status</label>
             <select id="admin-status" required>
-              <option class="status-choice.OPEN" value="OPEN">Open</option>
-              <option class="status-choice.SLOW" value="SLOW">Slow</option>
-              <option class="status-choice.BLOCKED" value="BLOCKED">Blocked</option>
+              <option class="status-choice OPEN" value="OPEN">Open</option>
+              <option class="status-choice SLOW" value="SLOW">Slow</option>
+              <option class="status-choice BLOCKED" value="BLOCKED">Blocked</option>
             </select>
             <label for="admin-note">Note / Reason (optional)</label>
             <input id="admin-note" maxlength="300" placeholder="e.g., Landslide cleared" />
@@ -1415,17 +1415,18 @@
         }).bindTooltip(seg.name).on("click", selectSegment).addTo(segmentLayers);
       });
 
-      repSelect.addEventListener("change", () => {
-        state.selectedId = repSelect.value;
-        renderMap();
-        renderSheet();
-        renderSegmentList();
-      });
       if (allCoordinates.length && !hasInitialMapView) {
         leafletMap.fitBounds(L.latLngBounds(allCoordinates), mapBoundsPadding());
         hasInitialMapView = true;
       }
     }
+
+    repSelect.addEventListener("change", () => {
+      state.selectedId = repSelect.value;
+      renderMap();
+      renderSheet();
+      renderSegmentList();
+    });
 
     function mapBoundsPadding() {
       if (window.innerWidth >= 700) return { padding: [30, 30] };
@@ -1989,7 +1990,6 @@
       $("profile-address-value").textContent = state.profileAddress || "Not added";
       $("profile-mobile-value").textContent = state.profileMobileNumber || "Not added";
       $("profile-email-value").textContent = currentUser?.email || "Not available";
-
     }
 
     function renderAuth() {
@@ -2393,22 +2393,29 @@
       button.addEventListener("click", () => {
         $("rep-status").value = button.dataset.status;
         document.querySelectorAll(".status-option").forEach(option => {
-          option.classList.toggle("selected", option === button)
+          option.classList.toggle("selected", option === button);
           option.setAttribute("aria-pressed", String(option === button));
         });
       });
-      window.setInterval(() => {
-        renderSheet();
-        renderUpdatesFeed();
-      }, 60000);
     });
+
+    window.setInterval(() => {
+      renderSheet();
+      renderUpdatesFeed();
+    }, 60000);
 
     $("report-form").addEventListener("submit", async event => {
       event.preventDefault();
       const segmentId = repSelect.value;
-      const status = $("rep-status").value;
+      const selectedOption = document.querySelector("#report-status-choices .status-option.selected");
+      const status = (selectedOption?.dataset.status || $("rep-status").value || "OPEN").trim().toUpperCase();
       const description = $("rep-cause").value.trim();
       if (!segmentId || !description) return;
+      if (!["OPEN", "SLOW", "BLOCKED"].includes(status)) {
+        showMessage("report-status", "Choose Open, Slow, or Blocked before posting.", true);
+        return;
+      }
+      $("rep-status").value = status;
 
       if (demoMode) {
         state.pendingReports.unshift({
@@ -2482,6 +2489,7 @@
         showMessage("backend-status", backendErrorMessage(error), true);
       });
     });
+
     $("sign-in-google").addEventListener("click", async () => {
       if (!client) {
         showMessage("auth-message", "Google sign-in is unavailable because Supabase is not connected.", true);
