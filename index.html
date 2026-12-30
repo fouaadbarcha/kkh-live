@@ -9,6 +9,20 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-NM5FVQLE4S');
+
+    // 1. Track when someone actually installs the PWA (Android/Desktop Chrome)
+    window.addEventListener('appinstalled', () => {
+      gtag('event', 'pwa_installed', {
+        event_category: 'PWA',
+        event_label: 'App Installed'
+      });
+    });
+
+    // 2. Track whether the current session was opened from the installed app vs browser
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    gtag('event', 'app_mode', {
+      launch_mode: isStandalone ? 'installed_app' : 'browser'
+    });  
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
