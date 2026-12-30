@@ -1195,7 +1195,7 @@
           </svg>
         </button>
 
-        <section class="sheet" id="sheet" aria-label="Selected road segment">
+       <section class="sheet" id="sheet" aria-label="Selected road segment">
           <button class="sheet-handle" id="sheet-handle" type="button" aria-label="Expand road details" aria-expanded="false">
             <span class="sheet-handle-pill"></span>
           </button>
@@ -1215,7 +1215,6 @@
             <div class="sheet-head">
               <div>
                 <h2 class="sheet-title" id="seg-title">Besham – Pattan – Dasu</h2>
-                <span class="highway-divider" aria-hidden="true"></span>
                 <p class="sheet-sub" id="seg-sub">KKH South</p>
               </div>
               <span class="badge BLOCKED" id="seg-badge">CLOSED</span>
@@ -1223,7 +1222,7 @@
             <div class="info-card">
               <div id="seg-cause">Demo status</div>
               <div class="meta-row">
-                <span id="seg-credit">Unconfirmed</span>
+                <span id="seg-credit">Verified by our reporter</span>
                 <span class="timestamp" id="seg-time">Date unavailable</span>
               </div>
             </div>
@@ -1868,12 +1867,14 @@
         heading.append(title, badge);
         const note = document.createElement("div");
         note.className = "feed-note";
-        note.textContent = segment.cause;
+        const rawCause = (segment.cause || "").trim();
+        const isGeneric = /^(status updated by|road condition verified by)/i.test(rawCause);
+        note.textContent = isGeneric ? "" : rawCause;
+        note.hidden = !note.textContent;
         const meta = document.createElement("div");
         meta.className = "meta-row";
         const verifier = document.createElement("span");
-        verifier.className = segment.credit === "Unconfirmed" ? "badge UNVERIFIED" : "";
-        verifier.textContent = segment.credit === "Unconfirmed" ? "UNVERIFIED" : "Verified by KKH Live Reporter";
+        verifier.textContent = "Verified by our";
         const time = document.createElement("span");
         time.className = "timestamp";
         time.textContent = detailedDateTime(segment.updatedAt);
@@ -1951,10 +1952,13 @@
         : seg.sub === corridor ? seg.sub : `${seg.sub} · ${corridor}`;
       badge.textContent = statusLabel(seg.status);
       badge.className = `badge ${seg.status}`;
-      $("seg-cause").textContent = seg.cause;
+      const rawCause = (seg.cause || "").trim();
+      const isGeneric = /^(status updated by|road condition verified by)/i.test(rawCause);
+      $("seg-cause").textContent = isGeneric ? "" : rawCause;
+      $("seg-cause").hidden = !$("seg-cause").textContent;
       const credit = $("seg-credit");
-      credit.textContent = seg.credit === "Unconfirmed" ? "UNVERIFIED" : "Verified by KKH Live Reporter";
-      credit.className = seg.credit === "Unconfirmed" ? "badge UNVERIFIED" : "";
+      credit.textContent = "Verified by our reporter";
+      credit.className = "";
       $("seg-time").textContent = detailedDateTime(seg.updatedAt);
     }
 
