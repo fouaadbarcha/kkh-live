@@ -463,8 +463,9 @@
     }
     .summary-pill {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 10px;
       min-height: 48px;
       max-width: 100%;
@@ -472,10 +473,12 @@
       border-radius: 999px;
       pointer-events: auto;
     }
-    .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
     .live-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--green); box-shadow: none; }
+    .live-dot.SLOW { background: var(--orange); }
+    .live-dot.BLOCKED { background: var(--red); }
     .demo-label { color: var(--tertiary); font-size: 10px; font-weight: 600; }
-    .summary-counts { color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .summary-counts { flex: 1 0 100%; margin-top: 4px; color: #111318; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 16px; font-weight: 600; line-height: 1.35; text-align: left; }
     .map-corridors {
       display: flex;
       width: min(100%, 590px);
@@ -628,8 +631,9 @@
       font-size: 13px;
       line-height: 1.45;
     }
-    .meta-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 12px; }
-    .timestamp { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .meta-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+    .timestamp { font-variant-numeric: tabular-nums; }
+    .segment-helper { margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
     .actions { display: flex; gap: 8px; margin-top: 10px; }
     .status-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .status-option {
@@ -801,6 +805,59 @@
     .profile-footer a:hover { color: var(--ink); }
     .google-button { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; font-weight: 650; }
     .google-button svg { width: 20px; height: 20px; flex: 0 0 20px; }
+    button:not(:disabled), .pill { transition: transform .12s ease, opacity .12s ease; }
+    button:active:not(:disabled), .pill:active { transform: scale(.97); opacity: .78; }
+    button:disabled { cursor: wait; opacity: .72; }
+    .inline-spinner {
+      display: inline-block;
+      width: 15px;
+      height: 15px;
+      margin-right: 8px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      vertical-align: middle;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .top-progress {
+      position: fixed;
+      z-index: 2100;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      overflow: hidden;
+      background: transparent;
+    }
+    .top-progress::after {
+      display: block;
+      width: 30%;
+      height: 100%;
+      background: var(--amber);
+      content: "";
+      transform: translateX(-120%);
+    }
+    .top-progress.active::after { animation: progress-slide 1s ease-in-out infinite; }
+    @keyframes progress-slide { to { transform: translateX(450%); } }
+    .toast {
+      position: fixed;
+      z-index: 2200;
+      right: 16px;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      left: 16px;
+      width: fit-content;
+      max-width: min(440px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 11px 15px;
+      border-radius: 12px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.4;
+      box-shadow: 0 5px 20px rgba(17, 19, 24, .18);
+    }
+    .toast.error { background: #8F2022; }
     .profile-sign-out { width: 100%; margin-top: 4px; }
     #edit-profile { width: 100%; }
     .profile-edit-actions { display: flex; gap: 8px; margin-top: 12px; }
@@ -1085,12 +1142,14 @@
     }
     @media (max-width: 430px) {
       .summary-pill { width: 100%; gap: 6px; padding: 6px 9px; }
-      .summary-counts { font-size: 10px; }
-      .brand { gap: 5px; font-size: 12px; letter-spacing: 0.07em; }
+      .summary-counts { font-size: 16px; }
+      .brand { gap: 5px; font-size: 13px; letter-spacing: .08em; }
     }
   </style>
 </head>
 <body>
+  <div class="top-progress" id="top-progress" role="progressbar" aria-label="Working" hidden></div>
+  <p class="toast" id="action-toast" role="status" aria-live="polite" hidden></p>
   <div class="app">
     <div class="app-content">
       <main class="map-view" id="map-view">
@@ -1101,7 +1160,8 @@
           <div class="summary-pill">
             <div class="brand"><img class="brand-icon" src="./icons/kkh-live.svg" alt="" /><span>KKH Live</span></div>
             <span class="demo-label" id="demo-label">Demo</span>
-            <span class="summary-counts" id="status-summary" role="status" aria-live="polite">0 Open · 0 Caution · 0 Closed</span>
+            <span class="live-dot" id="status-dot" aria-hidden="true"></span>
+            <span class="summary-counts" id="status-summary" role="status" aria-live="polite">KKH is all clear to travel. Check local weather before heading out.</span>
           </div>
           <div class="map-corridors" id="corridor-pills" aria-label="Filter by corridor"></div>
         </div>
@@ -1141,12 +1201,10 @@
               <div id="seg-cause">Demo status</div>
               <div class="meta-row">
                 <span id="seg-credit">Unconfirmed</span>
-                <span class="timestamp" id="seg-time">Just now</span>
+                <span class="timestamp" id="seg-time">Date unavailable</span>
               </div>
             </div>
-            <div class="actions">
-              <button class="btn btn-primary" id="open-report">Post update</button>
-            </div>
+            <p class="segment-helper">To share an update, use the Report tab.</p>
             <div class="segment-list" id="segment-list" aria-label="Road segments"></div>
             </div>
           </div>
@@ -1328,7 +1386,7 @@
           <p class="notice" id="queue-status" role="status" aria-live="polite" hidden></p>
           <div id="queue-list"></div>
         </section>
-        <nav class="profile-footer" id="profile-footer" aria-label="Profile information" hidden>
+        <nav class="profile-footer" id="profile-footer" aria-label="Profile information">
           <a href="./about.html">About</a>
           <a href="./how-it-works.html">How It Works</a>
           <a href="./privacy.html">Privacy Policy</a>
@@ -1517,6 +1575,61 @@
       element.textContent = message;
       element.classList.toggle("error", isError);
       element.hidden = !message;
+      if (message && ["auth-message", "road-alerts-status", "report-status", "admin-update-status"].includes(elementId)) {
+        showToast(message, isError);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = $("action-toast");
+      const conciseMessage = message.length > 110
+        ? isError ? "Something needs attention. See the message for details." : "Your update was submitted successfully."
+        : message;
+      toast.textContent = conciseMessage;
+      toast.classList.toggle("error", isError);
+      toast.hidden = false;
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3200);
+    }
+
+    function triggerFeedback() {
+      try {
+        navigator.vibrate?.(15);
+      } catch {
+        // Vibration is an optional enhancement and may be rejected by the browser.
+      }
+    }
+    document.addEventListener("click", event => {
+      if (event.target instanceof Element && event.target.closest("button, .pill")) triggerFeedback();
+    });
+
+    function setButtonLoading(button, label, loading) {
+      if (loading) {
+        button.dataset.originalContent = button.innerHTML;
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        button.replaceChildren();
+        const spinner = document.createElement("span");
+        spinner.className = "inline-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.textContent = label;
+        button.append(spinner, text);
+        return;
+      }
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      if (button.dataset.originalContent !== undefined) {
+        button.innerHTML = button.dataset.originalContent;
+        delete button.dataset.originalContent;
+      }
+    }
+
+    function setTopProgress(loading) {
+      const progress = $("top-progress");
+      progress.hidden = !loading;
+      progress.classList.toggle("active", loading);
     }
 
     function backendErrorMessage(error) {
@@ -1534,17 +1647,18 @@
       }
     });
 
-    function relativeTime(value) {
-      if (!value || value === "Demo") return "Just now";
-      const timestamp = new Date(value).getTime();
-      if (!Number.isFinite(timestamp)) return "Just now";
-      const elapsedMinutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
-      if (elapsedMinutes < 1) return "Just now";
-      if (elapsedMinutes < 60) return `${elapsedMinutes}m ago`;
-      const elapsedHours = Math.floor(elapsedMinutes / 60);
-      if (elapsedHours < 24) return `${elapsedHours}h ago`;
-      const elapsedDays = Math.floor(elapsedHours / 24);
-      return `${elapsedDays}d ago`;
+    function detailedDateTime(value) {
+      const date = !value || value === "Demo" ? new Date() : new Date(value);
+      if (!Number.isFinite(date.getTime())) return "Date unavailable";
+      const parts = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      }).formatToParts(date);
+      const part = type => parts.find(item => item.type === type)?.value || "";
+      return `${part("month")} ${part("day")}, ${part("year")} • ${part("hour")}:${part("minute")} ${part("dayPeriod")}`;
     }
 
     const statusColorTokens = {
@@ -1675,7 +1789,15 @@
     function renderSummary() {
       const counts = { OPEN: 0, SLOW: 0, BLOCKED: 0 };
       state.segments.forEach(segment => { counts[segment.status] = (counts[segment.status] || 0) + 1; });
-      $("status-summary").textContent = `${counts.OPEN} Open • ${counts.SLOW} Caution • ${counts.BLOCKED} Closed`;
+      const hasBlocked = counts.BLOCKED > 0;
+      const hasSlow = counts.SLOW > 0;
+      const status = hasBlocked ? "BLOCKED" : hasSlow ? "SLOW" : "OPEN";
+      $("status-dot").className = `live-dot ${status}`;
+      $("status-summary").textContent = hasBlocked
+        ? "Part of KKH is currently blocked. Check updates below before traveling."
+        : hasSlow
+          ? "KKH is open with slow patches. Allow extra time and drive carefully."
+          : "KKH is all clear to travel. Check local weather before heading out.";
     }
 
     function renderSegmentList() {
@@ -1735,10 +1857,10 @@
         meta.className = "meta-row";
         const verifier = document.createElement("span");
         verifier.className = segment.credit === "Unconfirmed" ? "badge UNVERIFIED" : "";
-        verifier.textContent = segment.credit === "Unconfirmed" ? "UNVERIFIED" : `By ${segment.credit}`;
+        verifier.textContent = segment.credit === "Unconfirmed" ? "UNVERIFIED" : "Verified by KKH Live Reporter";
         const time = document.createElement("span");
         time.className = "timestamp";
-        time.textContent = relativeTime(segment.updatedAt);
+        time.textContent = detailedDateTime(segment.updatedAt);
         meta.append(verifier, time);
         item.append(heading, note, meta);
         const showOnMap = () => {
@@ -1797,7 +1919,6 @@
         $("seg-time").textContent = "";
         badge.textContent = "—";
         badge.className = "badge";
-        $("open-report").disabled = true;
         $("segment-list").replaceChildren();
         return;
       }
@@ -1816,10 +1937,9 @@
       badge.className = `badge ${seg.status}`;
       $("seg-cause").textContent = seg.cause;
       const credit = $("seg-credit");
-      credit.textContent = seg.credit === "Unconfirmed" ? "UNVERIFIED" : `By ${seg.credit}`;
+      credit.textContent = seg.credit === "Unconfirmed" ? "UNVERIFIED" : "Verified by KKH Live Reporter";
       credit.className = seg.credit === "Unconfirmed" ? "badge UNVERIFIED" : "";
-      $("seg-time").textContent = relativeTime(seg.updatedAt);
-      $("open-report").disabled = false;
+      $("seg-time").textContent = detailedDateTime(seg.updatedAt);
     }
 
     function setSheetExpanded(expanded) {
@@ -2049,9 +2169,19 @@
       const button = $("road-alerts-toggle");
       const isIOSWithoutInstall = isIOSDevice() && !isStandaloneApp();
       const supported = canUseWebPush();
-      button.textContent = state.pushAlertsBusy
-        ? "Saving…"
-        : state.pushAlertsEnabled ? "Alerts On" : "Enable Alerts";
+      if (state.pushAlertsBusy) {
+        button.replaceChildren();
+        const spinner = document.createElement("span");
+        spinner.className = "inline-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.textContent = "Working...";
+        button.append(spinner, text);
+        button.setAttribute("aria-busy", "true");
+      } else {
+        button.textContent = state.pushAlertsEnabled ? "Alerts On" : "Enable Alerts";
+        button.removeAttribute("aria-busy");
+      }
       button.setAttribute("aria-pressed", String(state.pushAlertsEnabled));
       button.disabled = !currentUser || state.pushAlertsBusy || !supported || isIOSWithoutInstall;
       $("road-alerts-note").textContent = isIOSWithoutInstall
@@ -2103,6 +2233,7 @@
       }
 
       state.pushAlertsBusy = true;
+      setTopProgress(true);
       renderRoadAlerts();
       let createdSubscription = false;
       let subscription = null;
@@ -2193,6 +2324,7 @@
       } finally {
         state.pushAlertsBusy = false;
         renderRoadAlerts();
+        setTopProgress(false);
       }
     }
 
@@ -2228,7 +2360,7 @@
     function renderAuth() {
       const authenticated = Boolean(currentUser);
       $("auth-panel").hidden = authenticated;
-      $("profile-footer").hidden = !authenticated;
+      $("profile-footer").hidden = false;
       $("sign-out").hidden = !authenticated;
       $("auth-message").textContent = authenticated
         ? "Your account helps keep road information useful and accountable."
@@ -2507,33 +2639,41 @@
       const note = $("admin-note").value.trim();
       const update = {
         status,
-        status_note: note || `Status updated by ${state.profileName || "admin"}`,
-        verified_by: state.profileName || (state.currentRole === "reporter" ? "Reporter" : "Admin"),
+        status_note: note || "Road condition verified by on-ground reporter.",
+        verified_by: "KKH Live Reporter",
         updated_at: new Date().toISOString()
       };
 
-      let result;
+      const button = $("publish-admin-update");
+      setButtonLoading(button, "Working...", true);
+      setTopProgress(true);
       try {
-        result = await client.from("segments")
-          .update(update)
-          .eq("id", segmentId)
-          .select("id")
-          .single();
-      } catch (error) {
-        showMessage("admin-update-status", `Could not contact Supabase: ${error.message}`, true);
-        return;
-      }
-      if (result.error) {
-        showMessage("admin-update-status", `Update was not published: ${result.error.message}`, true);
-        return;
-      }
+        let result;
+        try {
+          result = await client.from("segments")
+            .update(update)
+            .eq("id", segmentId)
+            .select("id")
+            .single();
+        } catch (error) {
+          showMessage("admin-update-status", `Could not contact Supabase: ${error.message}`, true);
+          return;
+        }
+        if (result.error) {
+          showMessage("admin-update-status", `Update was not published: ${result.error.message}`, true);
+          return;
+        }
 
-      $("admin-note").value = "";
-      showMessage("admin-update-status", "Road status published.");
-      try {
-        await loadRoadData();
-      } catch (error) {
-        showMessage("admin-update-status", `Update was published, but the map could not refresh: ${error.message}`, true);
+        $("admin-note").value = "";
+        showMessage("admin-update-status", "Road status published.");
+        try {
+          await loadRoadData();
+        } catch (error) {
+          showMessage("admin-update-status", `Update was published, but the map could not refresh: ${error.message}`, true);
+        }
+      } finally {
+        setButtonLoading(button, "Working...", false);
+        setTopProgress(false);
       }
     }
 
@@ -2560,7 +2700,6 @@
       }
     }
 
-    $("open-report").onclick = openReportDrawer;
     $("close-drawer").onclick = closeDrawer;
     function bindSheetGesture(element, onTap) {
       let startY = null;
@@ -2639,88 +2778,99 @@
 
     $("report-form").addEventListener("submit", async event => {
       event.preventDefault();
-      const segmentId = repSelect.value;
-      const selectedOption = document.querySelector("#report-status-choices .status-option.selected");
-      const status = (selectedOption?.dataset.status || $("rep-status").value || "OPEN").trim().toUpperCase();
-      const description = $("rep-cause").value.trim();
-      if (!segmentId || !description) return;
-      if (!["OPEN", "SLOW", "BLOCKED"].includes(status)) {
-        showMessage("report-status", "Choose Open, Caution, or Closed before posting.", true);
-        return;
-      }
-      $("rep-status").value = status;
-
-      if (demoMode) {
-        state.pendingReports.unshift({
-          id: `rep-${Date.now()}`,
-          segmentId,
-          status,
-          cause: description,
-          author: $("rep-author").value.trim() || "Commuter"
-        });
-        $("rep-cause").value = "";
-        showMessage("report-status", "Report added to the local demo queue.");
-        openDrawer(false);
-        return;
-      }
-      if (!currentUser) {
-        openDrawer(true);
-        showMessage("auth-message", "Sign in to share updates.", true);
-        return;
-      }
-
-      if (canPublishUpdates()) {
-        let result;
-        try {
-          result = await client.from("segments")
-            .update({
-              status,
-              status_note: description,
-              verified_by: state.profileName || (state.currentRole === "reporter" ? "Reporter" : "Admin"),
-              updated_at: new Date().toISOString()
-            })
-            .eq("id", segmentId)
-            .select("id")
-            .single();
-        } catch (error) {
-          showMessage("report-status", `Update was not published: ${error.message}`, true);
-          return;
-        }
-        if (result.error) {
-          showMessage("report-status", `Update was not published: ${result.error.message}`, true);
-          return;
-        }
-        $("rep-cause").value = "";
-        showMessage("report-status", "Your update is live now. Team updates do not need approval.");
-        try {
-          await loadRoadData();
-        } catch (error) {
-          showMessage("report-status", `Update is live, but the map could not refresh: ${error.message}`, true);
-        }
-        return;
-      }
-
-      let insertResult;
+      const button = $("report-form").querySelector('[type="submit"]');
+      setButtonLoading(button, "Working...", true);
+      setTopProgress(true);
       try {
-        insertResult = await client.from("reports").insert({
-          segment_id: segmentId,
-          observed_status: status,
-          description
+        const segmentId = repSelect.value;
+        const selectedOption = document.querySelector("#report-status-choices .status-option.selected");
+        const status = (selectedOption?.dataset.status || $("rep-status").value || "OPEN").trim().toUpperCase();
+        const description = $("rep-cause").value.trim();
+        if (!segmentId || !description) {
+          showMessage("report-status", "Choose a road segment and add a short note before posting.", true);
+          return;
+        }
+        if (!["OPEN", "SLOW", "BLOCKED"].includes(status)) {
+          showMessage("report-status", "Choose Open, Caution, or Closed before posting.", true);
+          return;
+        }
+        $("rep-status").value = status;
+
+        if (demoMode) {
+          state.pendingReports.unshift({
+            id: `rep-${Date.now()}`,
+            segmentId,
+            status,
+            cause: description,
+            author: $("rep-author").value.trim() || "Commuter"
+          });
+          $("rep-cause").value = "";
+          showMessage("report-status", "Report added to the local demo queue.");
+          openDrawer(false);
+          return;
+        }
+        if (!currentUser) {
+          openDrawer(true);
+          showMessage("auth-message", "Sign in to share updates.", true);
+          return;
+        }
+
+        if (canPublishUpdates()) {
+          let result;
+          try {
+            result = await client.from("segments")
+              .update({
+                status,
+                status_note: description,
+                verified_by: "KKH Live Reporter",
+                updated_at: new Date().toISOString()
+              })
+              .eq("id", segmentId)
+              .select("id")
+              .single();
+          } catch (error) {
+            showMessage("report-status", `Update was not published: ${error.message}`, true);
+            return;
+          }
+          if (result.error) {
+            showMessage("report-status", `Update was not published: ${result.error.message}`, true);
+            return;
+          }
+          $("rep-cause").value = "";
+          showMessage("report-status", "Your update is live now. Team updates do not need approval.");
+          try {
+            await loadRoadData();
+          } catch (error) {
+            showMessage("report-status", `Update is live, but the map could not refresh: ${error.message}`, true);
+          }
+          return;
+        }
+
+        let insertResult;
+        try {
+          insertResult = await client.from("reports").insert({
+            segment_id: segmentId,
+            observed_status: status,
+            description
+          });
+        } catch (error) {
+          showMessage("report-status", `Report was not submitted: ${error.message}`, true);
+          return;
+        }
+        const { error } = insertResult;
+        if (error) {
+          showMessage("report-status", `Report was not submitted: ${error.message}`, true);
+          return;
+        }
+        $("rep-cause").value = "";
+        showMessage("report-status", "Thank you for looking out for everyone on the road. Your update is in our verification queue; it will go live after our on-ground watchers confirm the details. This check helps reduce false reports and keeps travelers safe.");
+        await loadPendingReports().catch(error => {
+          showMessage("backend-status", backendErrorMessage(error), true);
         });
-      } catch (error) {
-        showMessage("report-status", `Report was not submitted: ${error.message}`, true);
-        return;
+      } finally {
+        setButtonLoading(button, "Working...", false);
+        setTopProgress(false);
       }
-      const { error } = insertResult;
-      if (error) {
-        showMessage("report-status", `Report was not submitted: ${error.message}`, true);
-        return;
-      }
-      $("rep-cause").value = "";
-      showMessage("report-status", "Thank you for looking out for everyone on the road. Your update is in our verification queue; it will go live after our on-ground watchers confirm the details. This check helps reduce false reports and keeps travelers safe.");
-      await loadPendingReports().catch(error => {
-        showMessage("backend-status", backendErrorMessage(error), true);
-      });
     });
 
     $("sign-in-google").addEventListener("click", async () => {
@@ -2728,17 +2878,29 @@
         showMessage("auth-message", "Google sign-in is unavailable because Supabase is not connected.", true);
         return;
       }
-      let result;
+      const button = $("sign-in-google");
+      setButtonLoading(button, "Signing in...", true);
+      setTopProgress(true);
       try {
-        result = await client.auth.signInWithOAuth({
-          provider: "google",
-          options: { redirectTo: "https://fouaadbarcha.github.io/kkh-live/" }
-        });
-      } catch (error) {
-        showMessage("auth-message", `Could not start Google sign-in: ${error.message}`, true);
-        return;
+        let result;
+        try {
+          result = await client.auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo: "https://fouaadbarcha.github.io/kkh-live/" }
+          });
+        } catch (error) {
+          showMessage("auth-message", `Could not start Google sign-in: ${error.message}`, true);
+          return;
+        }
+        if (result.error) {
+          showMessage("auth-message", result.error.message, true);
+          return;
+        }
+        showMessage("auth-message", "Opening Google sign-in…");
+      } finally {
+        setButtonLoading(button, "Signing in...", false);
+        setTopProgress(false);
       }
-      if (result.error) showMessage("auth-message", result.error.message, true);
     });
     $("sign-out").addEventListener("click", async () => {
       let result;
