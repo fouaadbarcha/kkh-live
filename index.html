@@ -1616,15 +1616,20 @@
       toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3200);
     }
 
-    function triggerFeedback() {
-      try {
-        navigator.vibrate?.(15);
-      } catch {
-        // Vibration is an optional enhancement and may be rejected by the browser.
-      }
+    function triggerFeedback(el) {
+      if (!el || typeof el.animate !== "function") return;
+      el.animate(
+        [
+          { transform: "scale(1)", opacity: 1 },
+          { transform: "scale(0.95)", opacity: 0.72 },
+          { transform: "scale(1)", opacity: 1 }
+        ],
+        { duration: 140, easing: "ease-out" }
+      );
     }
     document.addEventListener("click", event => {
-      if (event.target instanceof Element && event.target.closest("button, .pill")) triggerFeedback();
+      const target = event.target instanceof Element ? event.target.closest("button, .pill") : null;
+      if (target && !target.disabled) triggerFeedback(target);
     });
 
     function setButtonLoading(button, label, loading) {
