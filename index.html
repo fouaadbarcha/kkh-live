@@ -1598,23 +1598,11 @@
       element.textContent = message;
       element.classList.toggle("error", isError);
       element.hidden = !message;
-      if (message && ["auth-message", "road-alerts-status", "report-status", "admin-update-status"].includes(elementId)) {
-        showToast(message, isError);
-      }
+    
     }
 
     let toastTimer = null;
-    function showToast(message, isError = false) {
-      const toast = $("action-toast");
-      const conciseMessage = message.length > 110
-        ? isError ? "Something needs attention. See the message for details." : "Your update was submitted successfully."
-        : message;
-      toast.textContent = conciseMessage;
-      toast.classList.toggle("error", isError);
-      toast.hidden = false;
-      window.clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3200);
-    }
+    function showToast() {}
 
     function triggerFeedback(el) {
       if (!el || typeof el.animate !== "function") return;
