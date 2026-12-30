@@ -1220,7 +1220,7 @@
               <span class="badge BLOCKED" id="seg-badge">CLOSED</span>
             </div>
             <div class="info-card">
-              <div id="seg-cause">Demo status</div>
+              <div id="seg-cause" hidden></div>
               <div class="meta-row">
                 <span id="seg-credit">Verified by our reporter</span>
                 <span class="timestamp" id="seg-time">Date unavailable</span>
@@ -1953,9 +1953,9 @@
       badge.textContent = statusLabel(seg.status);
       badge.className = `badge ${seg.status}`;
       const rawCause = (seg.cause || "").trim();
-      const isGeneric = /^(status updated by|road condition verified by)/i.test(rawCause);
-      $("seg-cause").textContent = isGeneric ? "" : rawCause;
-      $("seg-cause").hidden = !$("seg-cause").textContent;
+const isGeneric = /^(status updated by|road condition verified by|check locally)/i.test(rawCause);
+$("seg-cause").textContent = isGeneric ? "" : rawCause;
+$("seg-cause").hidden = !$("seg-cause").textContent;
       const credit = $("seg-credit");
       credit.textContent = "Verified by our reporter";
       credit.className = "";
