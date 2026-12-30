@@ -1,18 +1,36 @@
 {
-  "name": "KKH Live",
-  "short_name": "KKH Live",
-  "description": "Community road status for the Karakoram Highway and Gilgit-Baltistan corridors.",
+  "name": "KKH LIVE — Highway Advisories",
+  "short_name": "KKH LIVE",
+  "description": "Highway advisories and community road conditions for the Karakoram Highway and Gilgit-Baltistan corridors.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2f2f7",
-  "theme_color": "#f2f2f7",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
   "icons": [
     {
       "src": "./icons/kkh-live.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/kkh-live-16.png",
+      "sizes": "16x16",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/kkh-live-32.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/kkh-live-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icons/kkh-live-192.png",
@@ -24,7 +42,7 @@
       "src": "./icons/kkh-live-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

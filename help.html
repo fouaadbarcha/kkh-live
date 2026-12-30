@@ -3,25 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f2f2f7" />
+  <meta name="theme-color" content="#F5F5F7" />
   <meta name="description" content="Frequently asked questions and practical help for KKH Live." />
+  <link rel="icon" type="image/svg+xml" href="./icons/kkh-live.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/kkh-live-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <title>Help — KKH Live</title>
   <style>
-    :root { color-scheme:light; --bg:#f2f2f7; --ink:#1c1c1e; --muted:#6e6e73; --blue:#007aff; --line:#e5e5ea; }
+    :root { color-scheme:light; --bg:#F5F5F7; --surface:#FFFFFF; --ink:#111318; --muted:#6B7280; --amber:#FFB84D; --line:#E4E6EB; }
     * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Inter",sans-serif; font-weight:500; -webkit-font-smoothing:antialiased; }
+    h1,h2 { font-family:"Plus Jakarta Sans",sans-serif; font-weight:700; letter-spacing:-.035em; }
     main { width:min(100% - 32px,720px); margin:0 auto; padding:env(safe-area-inset-top, 20px) 0 48px; }
-    .back { display:inline-flex; min-height:44px; align-items:center; color:var(--blue); font-size:15px; font-weight:600; text-decoration:none; }
+    .back { display:inline-flex; min-height:44px; align-items:center; color:var(--ink); font-size:15px; font-weight:600; text-decoration-color:var(--amber); text-underline-offset:3px; }
     header { padding:24px 2px 18px; }
-    .eyebrow { margin:0 0 8px; color:var(--blue); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .eyebrow { margin:0 0 8px; color:var(--muted); font-size:12px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; }
     h1 { margin:0; font-size:clamp(32px,8vw,44px); letter-spacing:-.045em; line-height:1.05; }
-    .lead { max-width:620px; margin:14px 0 0; color:var(--muted); font-size:18px; line-height:1.5; }
-    article { padding:22px; border:1px solid rgba(60,60,67,.12); border-radius:22px; background:#fff; box-shadow:0 8px 26px rgba(0,0,0,.045); }
+    .lead { max-width:620px; margin:14px 0 0; color:var(--muted); font-size:18px; font-weight:400; line-height:1.5; }
+    article { padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--surface); }
     section + section { margin-top:21px; padding-top:19px; border-top:1px solid var(--line); }
     h2 { margin:0 0 7px; font-size:18px; letter-spacing:-.02em; }
-    p, li { margin:0; color:#3a3a3c; font-size:15px; line-height:1.65; }
-    a { color:var(--blue); }
-    .contact { margin-top:24px; padding:16px; border-radius:15px; background:#f2f2f7; }
+    p, li { margin:0; color:var(--ink); font-size:15px; font-weight:400; line-height:1.65; }
+    a { color:var(--ink); text-decoration-color:var(--amber); text-underline-offset:3px; }
+    .contact { margin-top:24px; padding:16px; border:1px solid var(--line); border-radius:15px; background:var(--bg); }
     .contact h2 { margin-bottom:6px; }
     @media (max-width:480px) { article { padding:19px; border-radius:18px; } }
   </style>
@@ -37,7 +43,7 @@
     <article>
       <section>
         <h2>How should I read the map?</h2>
-        <p>Choose a corridor at the top to focus the map. Green means Open, amber means Slow, and red means Blocked according to the latest available verified status. Tap a road section to see its note and update time. The Updates tab shows the available road information as a list. A status is a snapshot and conditions can change between updates.</p>
+        <p>Choose a corridor at the top to focus the map. Green means Open, amber means Caution, and red means Closed according to the latest available verified status. A gray Unverified badge means a status has not been confirmed. Tap a road section to see its note and update time. The Updates tab shows the available road information as a list. A status is a snapshot and conditions can change between updates.</p>
       </section>
       <section>
         <h2>How do I submit an accurate report?</h2>

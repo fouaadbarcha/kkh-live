@@ -3,31 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f2f2f7" />
+  <meta name="theme-color" content="#F5F5F7" />
   <meta name="description" content="How KKH Live shares verified community road updates." />
+  <link rel="icon" type="image/svg+xml" href="./icons/kkh-live.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/kkh-live-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <title>How KKH Live Works</title>
   <style>
-    :root { color-scheme:light; --bg:#f2f2f7; --ink:#1c1c1e; --muted:#6e6e73; --blue:#007aff; --line:#e5e5ea; }
+    :root { color-scheme:light; --bg:#F5F5F7; --surface:#FFFFFF; --ink:#111318; --muted:#6B7280; --amber:#FFB84D; --open:#2EA063; --closed:#D9383A; --line:#E4E6EB; }
     * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Inter",sans-serif; font-weight:500; -webkit-font-smoothing:antialiased; }
+    h1,h2 { font-family:"Plus Jakarta Sans",sans-serif; font-weight:700; letter-spacing:-.035em; }
     main { width:min(100% - 32px,720px); margin:0 auto; padding:env(safe-area-inset-top, 20px) 0 48px; }
-    .back { display:inline-flex; min-height:44px; align-items:center; color:var(--blue); font-size:15px; font-weight:600; text-decoration:none; }
+    .back { display:inline-flex; min-height:44px; align-items:center; color:var(--ink); font-size:15px; font-weight:600; text-decoration-color:var(--amber); text-underline-offset:3px; }
     header { padding:24px 2px 18px; }
-    .eyebrow { margin:0 0 8px; color:var(--blue); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .eyebrow { margin:0 0 8px; color:var(--muted); font-size:12px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; }
     h1 { margin:0; font-size:clamp(32px,8vw,44px); letter-spacing:-.045em; line-height:1.05; }
-    .lead { max-width:620px; margin:14px 0 0; color:var(--muted); font-size:18px; line-height:1.5; }
-    article { padding:22px; border:1px solid rgba(60,60,67,.12); border-radius:22px; background:#fff; box-shadow:0 8px 26px rgba(0,0,0,.045); }
+    .lead { max-width:620px; margin:14px 0 0; color:var(--muted); font-size:18px; font-weight:400; line-height:1.5; }
+    article { padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--surface); }
     .step { display:grid; grid-template-columns:34px 1fr; gap:12px; padding:0 0 22px; }
     .step + .step { padding-top:20px; border-top:1px solid var(--line); }
     .step:last-of-type { padding-bottom:0; }
-    .number { display:grid; width:32px; height:32px; place-items:center; border-radius:50%; background:rgba(0,122,255,.1); color:var(--blue); font-size:14px; font-weight:700; }
+    .number { display:grid; width:32px; height:32px; place-items:center; border-radius:50%; background:var(--amber); color:var(--ink); font-size:14px; font-weight:700; }
     h2 { margin:2px 0 6px; font-size:18px; letter-spacing:-.02em; }
-    p { margin:0; color:#3a3a3c; font-size:15px; line-height:1.65; }
+    p { margin:0; color:var(--ink); font-size:15px; font-weight:400; line-height:1.65; }
     .statuses { display:grid; gap:10px; margin:22px 0; }
-    .status { padding:13px 15px; border:1px solid var(--line); border-radius:14px; font-size:14px; line-height:1.5; }
-    .status strong { display:block; margin-bottom:2px; }
-    .open strong { color:#187a36; } .slow strong { color:#9a5b00; } .blocked strong { color:#b42318; }
-    .note { margin-top:20px; padding:15px; border-radius:14px; background:#f2f2f7; color:var(--muted); }
+    .status { padding:13px 15px; border:1px solid var(--line); border-radius:14px; background:#FFFFFF; font-size:14px; line-height:1.5; }
+    .status strong { display:inline-block; margin:0 0 5px; padding:4px 9px; border-radius:999px; font-size:11px; letter-spacing:.07em; text-transform:uppercase; }
+    .open strong { color:#FFFFFF; background:var(--open); }
+    .slow strong { color:var(--ink); background:var(--amber); }
+    .blocked strong { color:#FFFFFF; background:var(--closed); }
+    .note { margin-top:20px; padding:15px; border:1px solid var(--line); border-radius:14px; background:var(--bg); color:var(--muted); }
+    a { color:var(--ink); text-decoration-color:var(--amber); text-underline-offset:3px; }
     @media (max-width:480px) { article { padding:19px; border-radius:18px; } }
   </style>
 </head>
@@ -54,13 +63,13 @@
       </div>
       <div class="step">
         <span class="number">4</span>
-        <div><h2>Use the color as a quick guide</h2><p>The map uses three simple labels to make a fast scan easier. Open means the road is reported open at the latest update. Slow means movement is affected or delayed. Blocked means passage is reported stopped or unavailable. Each label is a snapshot, not a promise about what you will encounter later.</p></div>
+        <div><h2>Use the status as a quick guide</h2><p>The map uses three simple labels to make a fast scan easier. Open means the road is reported open at the latest update. Caution means movement is affected or delayed. Closed means passage is reported stopped or unavailable. Each label is a snapshot, not a promise about what you will encounter later.</p></div>
       </div>
 
       <div class="statuses" aria-label="Road status meanings">
         <div class="status open"><strong>Open</strong>Reported open at the latest verified update. Conditions can still change along the way.</div>
-        <div class="status slow"><strong>Slow</strong>Expect a delay, restricted movement, or a section that needs extra care.</div>
-        <div class="status blocked"><strong>Blocked</strong>Passage is reported stopped or unavailable. Do not assume there is a safe detour.</div>
+        <div class="status slow"><strong>Caution</strong>Expect a delay, restricted movement, or a section that needs extra care.</div>
+        <div class="status blocked"><strong>Closed</strong>Passage is reported stopped or unavailable. Do not assume there is a safe detour.</div>
       </div>
 
       <div class="step">

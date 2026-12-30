@@ -1,4 +1,4 @@
-const CACHE_NAME = "kkh-live-v2";
+const CACHE_NAME = "kkh-live-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,12 @@ const CORE_ASSETS = [
   "./privacy.html",
   "./help.html",
   "./manifest.json",
+  "./icons/kkh-live.svg",
+  "./icons/kkh-live-android-foreground.svg",
+  "./icons/kkh-live-android-background.svg",
+  "./icons/kkh-live-16.png",
+  "./icons/kkh-live-32.png",
+  "./icons/kkh-live-180.png",
   "./icons/kkh-live-192.png",
   "./icons/kkh-live-512.png"
 ];
@@ -48,8 +54,9 @@ self.addEventListener("push", (event) => {
   if (!segmentName || !status) return;
 
   const note = typeof payload.note === "string" ? payload.note.trim() : "";
+  const statusLabel = status === "SLOW" ? "CAUTION" : status === "BLOCKED" ? "CLOSED" : "OPEN";
   event.waitUntil(
-    self.registration.showNotification(`${segmentName} · ${status}`, {
+    self.registration.showNotification(`${segmentName} · ${statusLabel}`, {
       body: note || "Road status updated.",
       icon: "./icons/kkh-live-192.png",
       badge: "./icons/kkh-live-192.png",

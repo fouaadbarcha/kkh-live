@@ -3,24 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f2f2f7" />
-  <meta name="description" content="Community road status for the Karakoram Highway and Gilgit-Baltistan corridors." />
+  <meta name="theme-color" content="#F5F5F7" />
+  <meta name="description" content="Check current highway advisories and road conditions across the Karakoram Highway and Gilgit-Baltistan corridors before setting out." />
+  <link rel="icon" type="image/svg+xml" href="./icons/kkh-live.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/kkh-live-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/kkh-live-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/kkh-live-180.png" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <title>KKH Live — Road Status</title>
+  <title>KKH LIVE — Highway Advisories</title>
   <style>
     :root {
-      --bg: #f2f2f7;
-      --surface: rgba(255, 255, 255, 0.88);
-      --surface-solid: #ffffff;
-      --ink: #1c1c1e;
-      --muted: #6e6e73;
-      --hairline: rgba(60, 60, 67, 0.14);
-      --green: #34c759;
-      --orange: #ff9f0a;
-      --red: #ff3b30;
-      --blue: #007aff;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      --bg: #F5F5F7;
+      --surface: #FFFFFF;
+      --surface-solid: #FFFFFF;
+      --ink: #111318;
+      --muted: #6B7280;
+      --hairline: #E4E6EB;
+      --green: #2EA063;
+      --orange: #FFB84D;
+      --red: #D9383A;
+      --shadow: none;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -30,7 +36,7 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", sans-serif;
       background: var(--bg);
       color: var(--ink);
       overflow: hidden;
@@ -73,14 +79,14 @@
       height: 9px;
       border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.2);
+      box-shadow: none;
     }
 
     .demo-label {
       padding: 4px 7px;
       border-radius: 999px;
-      background: rgba(0, 122, 255, 0.1);
-      color: #0051a8;
+      background: #FFF4E2;
+      color: var(--ink);
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.04em;
@@ -132,7 +138,7 @@
       flex: 1 1 auto;
       min-height: 260px;
       overflow: hidden;
-      background: #e9efe9;
+      background: var(--bg);
       touch-action: none;
       cursor: grab;
     }
@@ -185,7 +191,7 @@
       font-size: 18px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      box-shadow: none;
     }
 
     .legend {
@@ -214,7 +220,7 @@
       background: var(--surface-solid);
       border-top: 1px solid var(--hairline);
       padding: 14px 16px 18px;
-      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
+      box-shadow: none;
       z-index: 15;
     }
     .sheet-head {
@@ -234,9 +240,9 @@
       text-transform: uppercase;
       white-space: nowrap;
     }
-    .badge.OPEN { background: rgba(52,199,89,0.16); color: #1b7e34; }
-    .badge.SLOW { background: rgba(255,159,10,0.18); color: #9a5b00; }
-    .badge.BLOCKED { background: rgba(255,59,48,0.16); color: #b51d14; }
+    .badge.OPEN { background: var(--green); color: #FFFFFF; }
+    .badge.SLOW { background: var(--orange); color: var(--ink); }
+    .badge.BLOCKED { background: var(--red); color: #FFFFFF; }
 
     .info-card {
       margin-top: 12px;
@@ -292,7 +298,7 @@
       background: #fff;
       border-radius: 22px 22px 0 0;
       padding: 18px;
-      box-shadow: var(--shadow);
+      box-shadow: none;
     }
     .drawer-top {
       display: flex;
@@ -329,18 +335,18 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .approve { background: var(--green); color: #fff; }
-    .reject { background: rgba(255,59,48,0.14); color: #b51d14; }
+    .approve { background: var(--ink); color: #fff; }
+    .reject { background: #FCE8E8; color: var(--red); }
 
     .notice {
       margin-top: 10px;
       padding: 9px 12px;
       border-radius: 10px;
-      background: rgba(0,122,255,0.1);
-      color: #0051a8;
+      background: #FFF4E2;
+      color: var(--ink);
       font-size: 12px;
     }
-    .notice.error { background: rgba(255, 59, 48, 0.1); color: #b51d14; }
+    .notice.error { background: #FCE8E8; color: var(--red); }
     .auth-actions { display: flex; gap: 8px; margin-top: 10px; }
     .auth-actions .btn { flex: 1; }
     .admin-panel, .profile-settings {
@@ -354,8 +360,8 @@
     .team-member-list { display: grid; gap: 8px; margin-top: 12px; }
     .team-member { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); }
     .team-member-email { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
-    .team-member-role { display: inline-block; margin-left: 6px; padding: 3px 7px; border-radius: 999px; background: rgba(0,122,255,0.1); color: #0051a8; font-size: 10px; font-weight: 700; }
-    .team-member-remove { flex: 0 0 auto; padding: 7px 10px; border: 1px solid var(--hairline); border-radius: 9px; background: #fff; color: #b51d14; font-size: 12px; }
+    .team-member-role { display: inline-block; margin-left: 6px; padding: 3px 7px; border-radius: 999px; background: #FFF4E2; color: var(--ink); font-size: 10px; font-weight: 700; }
+    .team-member-remove { flex: 0 0 auto; padding: 7px 10px; border: 1px solid var(--hairline); border-radius: 9px; background: #fff; color: var(--red); font-size: 12px; }
     .admin-corridor-pills { margin: 8px 0; }
     .admin-corridor-pills .pill { font-size: 11px; }
     .avatar-row { display: flex; align-items: center; gap: 12px; }
@@ -367,24 +373,23 @@
       background: var(--bg);
       border: 1px solid var(--hairline);
     }
-    .status-choice.OPEN { color: #1b7e34; }
-    .status-choice.SLOW { color: #9a5b00; }
-    .status-choice.BLOCKED { color: #b51d14; }
+    .status-choice.OPEN { color: var(--green); }
+    .status-choice.SLOW { color: #8A5700; }
+    .status-choice.BLOCKED { color: var(--red); }
   </style>
   <style>
     :root {
-      --bg: #F2F2F7;
-      --surface: rgba(255, 255, 255, 0.82);
+      --bg: #F5F5F7;
+      --surface: #FFFFFF;
       --surface-solid: #FFFFFF;
-      --ink: #000000;
-      --muted: #6E6E73;
-      --tertiary: #8E8E93;
-      --hairline: #E5E5EA;
-      --green: #22C55E;
-      --orange: #F59E0B;
-      --red: #EF4444;
-      --blue: #007AFF;
-      --shadow: 0 12px 36px rgba(0, 0, 0, 0.12);
+      --ink: #111318;
+      --muted: #6B7280;
+      --tertiary: #6B7280;
+      --hairline: #E4E6EB;
+      --green: #2EA063;
+      --orange: #FFB84D;
+      --red: #D9383A;
+      --shadow: none;
       color-scheme: light;
     }
 
@@ -397,7 +402,7 @@
       overflow: hidden;
       background: var(--bg);
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      font-family: "Inter", sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     button, input, select, textarea { font: inherit; }
@@ -415,8 +420,8 @@
     }
     .app-content { position: relative; flex: 1 1 auto; min-height: 0; }
     .map-view { position: absolute; inset: 0; overflow: hidden; }
-    .map-wrap { position: absolute; inset: 0; min-height: 0; background: #e8edf0; }
-    #leaflet-map { width: 100%; height: 100%; background: #e8edf0; }
+    .map-wrap { position: absolute; inset: 0; min-height: 0; background: var(--bg); }
+    #leaflet-map { width: 100%; height: 100%; background: var(--bg); }
     .leaflet-container { font-family: inherit; }
     .leaflet-control-attribution { font-size: 9px !important; }
     .town-label-icon { background: none; border: 0; }
@@ -429,12 +434,12 @@
       border: 1px solid rgba(255, 255, 255, 0.8);
       border-radius: 4px;
       background: rgba(255, 255, 255, 0.76);
-      color: #263238;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      color: var(--ink);
+      box-shadow: none;
       font-size: 10px;
       font-weight: 600;
       line-height: 1.2;
-      text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff;
+      text-shadow: none;
       white-space: nowrap;
       pointer-events: none;
     }
@@ -454,7 +459,7 @@
       -webkit-backdrop-filter: blur(20px) saturate(180%);
       backdrop-filter: blur(20px) saturate(180%);
       border: 1px solid rgba(255, 255, 255, 0.7);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+      box-shadow: none;
     }
     .summary-pill {
       display: flex;
@@ -468,7 +473,7 @@
       pointer-events: auto;
     }
     .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
-    .live-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16); }
+    .live-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--green); box-shadow: none; }
     .demo-label { color: var(--tertiary); font-size: 10px; font-weight: 600; }
     .summary-counts { color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .map-corridors {
@@ -495,7 +500,7 @@
       font-weight: 600;
       white-space: nowrap;
     }
-    .pill.active { background: var(--blue); color: #fff; }
+    .pill.active { background: var(--ink); color: #fff; }
     .map-recenter {
       position: absolute;
       right: 12px;
@@ -511,7 +516,7 @@
       border-radius: 50%;
       background: #fff;
       color: var(--ink);
-      box-shadow: 0 4px 14px rgba(0,0,0,.16);
+      box-shadow: none;
     }
     .sheet {
       position: absolute;
@@ -526,7 +531,7 @@
       border: 1px solid rgba(255,255,255,0.85);
       border-radius: 20px 20px 0 0;
       background: var(--surface-solid);
-      box-shadow: 0 -6px 24px rgba(0,0,0,.12);
+      box-shadow: none;
       transition: height .24s ease;
       display: flex;
       flex-direction: column;
@@ -587,8 +592,8 @@
       place-items: center;
       overflow: hidden;
       border-radius: 50%;
-      background: #e8e8ed;
-      color: #55555a;
+      background: var(--bg);
+      color: var(--muted);
       font-size: 16px;
       font-weight: 700;
     }
@@ -611,9 +616,9 @@
       text-transform: uppercase;
       white-space: nowrap;
     }
-    .badge.OPEN { color: #166534; background: rgba(34,197,94,.14); }
-    .badge.SLOW { color: #92400E; background: rgba(245,158,11,.16); }
-    .badge.BLOCKED { color: #991B1B; background: rgba(239,68,68,.14); }
+    .badge.OPEN { color: #FFFFFF; background: var(--green); }
+    .badge.SLOW { color: var(--ink); background: var(--orange); }
+    .badge.BLOCKED { color: #FFFFFF; background: var(--red); }
     .info-card, .feed-item, .queue-item, .profile-settings, .admin-panel {
       margin-top: 10px;
       padding: 12px;
@@ -636,12 +641,12 @@
       font-size: 14px;
       font-weight: 650;
     }
-    .status-option.OPEN.selected { border-color: var(--green); color: #15803D; background: rgba(34,197,94,.08); }
-    .status-option.SLOW.selected { border-color: var(--orange); color: #B45309; background: rgba(245,158,11,.09); }
-    .status-option.BLOCKED.selected { border-color: var(--red); color: #B91C1C; background: rgba(239,68,68,.08); }
-    .status-choice.OPEN { color: #22C55E; }
-    .status-choice.SLOW { color: #F59E0B; }
-    .status-choice.BLOCKED { color: #EF4444; }
+    .status-option.OPEN.selected { border-color: var(--green); color: #FFFFFF; background: var(--green); }
+    .status-option.SLOW.selected { border-color: var(--orange); color: var(--ink); background: var(--orange); }
+    .status-option.BLOCKED.selected { border-color: var(--red); color: #FFFFFF; background: var(--red); }
+    .status-choice.OPEN { color: var(--green); }
+    .status-choice.SLOW { color: #8A5700; }
+    .status-choice.BLOCKED { color: var(--red); }
     .btn, .icon-btn, .btn-sm {
       min-height: 44px;
       padding: 0 14px;
@@ -651,7 +656,7 @@
       font-weight: 600;
     }
     .btn { flex: 1; }
-    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary { background: var(--ink); color: #fff; }
     .btn-secondary, .icon-btn { border: 1px solid var(--hairline); background: #fff; color: var(--ink); }
     .app-page {
       position: absolute;
@@ -679,7 +684,7 @@
       background: #fff;
       text-align: left;
     }
-    .segment-row.selected { border-color: var(--blue); background: rgba(0,122,255,.06); }
+    .segment-row.selected { border-color: var(--amber); background: #FFF8EC; }
     .tabbar {
       position: relative;
       z-index: 800;
@@ -690,9 +695,9 @@
       min-height: calc(70px + env(safe-area-inset-bottom));
       padding: 6px 8px max(6px, env(safe-area-inset-bottom));
       border: 0;
-      border-top: 1px solid rgba(229,229,234,.8);
-      border-radius: 18px 18px 0 0;
-      box-shadow: 0 -4px 20px rgba(0,0,0,.06);
+      border-top: 1px solid var(--hairline);
+      border-radius: 0;
+      box-shadow: none;
     }
     .tab {
       display: grid;
@@ -712,19 +717,19 @@
     }
     .tab-icon { display: grid; width: 42px; height: 42px; place-items: center; line-height: 1; }
     .tab-icon svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .tab.active { color: #007aff; }
+    .tab.active { color: var(--ink); }
     .tab-report .tab-icon {
       display: grid;
       width: 42px;
       height: 42px;
       place-items: center;
       border-radius: 50%;
-      background: var(--blue);
+      background: var(--amber);
       color: #fff;
-      box-shadow: 0 4px 12px rgba(0,122,255,.28);
+      box-shadow: none;
     }
     .tab-report .tab-icon svg { width: 24px; height: 24px; stroke-width: 2; }
-    .tab-report.active { color: var(--blue); }
+    .tab-report.active { color: var(--ink); }
     .drawer-backdrop { position: fixed; inset: 0; z-index: 1000; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.28); }
     .drawer-backdrop.open { display: flex; }
     .drawer {
@@ -751,12 +756,12 @@
     }
     .auth-actions { display: flex; gap: 8px; margin-top: 10px; }
     .auth-actions .btn { flex: 1; }
-    .notice { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(0,122,255,.08); }
-    .notice.error { background: rgba(239,68,68,.1); color: #991B1B; }
+    .notice { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #FFF4E2; }
+    .notice.error { background: #FCE8E8; color: var(--red); }
     .queue-item { margin-top: 8px; }
     .queue-actions { display: flex; gap: 8px; margin-top: 8px; }
     .btn-sm { flex: 1; font-size: 12px; }
-    .approve { background: var(--blue); color: #fff; }
+    .approve { background: var(--ink); color: #fff; }
     .reject { border: 1px solid var(--hairline); background: #fff; color: #991B1B; }
     .profile-settings h4, .admin-panel h4 { margin: 0 0 8px; font-size: 15px; letter-spacing: -0.02em; }
     .road-alerts-card { display: block; }
@@ -793,7 +798,7 @@
       font-size: 12px;
     }
     .profile-footer a { color: var(--muted); text-decoration: none; }
-    .profile-footer a:hover { color: var(--blue); }
+    .profile-footer a:hover { color: var(--ink); }
     .google-button { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; font-weight: 650; }
     .google-button svg { width: 20px; height: 20px; flex: 0 0 20px; }
     .profile-sign-out { width: 100%; margin-top: 4px; }
@@ -835,7 +840,7 @@
       border-radius: 24px 24px 0 0;
       background: #FFFFFF;
       color: #0F172A;
-      box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.16);
+      box-shadow: none;
     }
     .install-prompt-sheet h2 {
       margin: 0;
@@ -873,6 +878,217 @@
       .map-recenter { right: 20px; bottom: 94px; }
     }
   </style>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #F5F5F7;
+      --surface: #FFFFFF;
+      --surface-solid: #FFFFFF;
+      --ink: #111318;
+      --muted: #6B7280;
+      --tertiary: #6B7280;
+      --hairline: #E4E6EB;
+      --line: #E4E6EB;
+      --amber: #FFB84D;
+      --status-open: #2EA063;
+      --status-caution: #FFB84D;
+      --status-closed: #D9383A;
+      --status-stale: #6B7280;
+      --green: var(--status-open);
+      --orange: var(--status-caution);
+      --red: var(--status-closed);
+      --shadow: none;
+    }
+
+    html, body, button, input, select, textarea {
+      font-family: "Inter", sans-serif;
+    }
+    html, body { background: var(--bg); color: var(--ink); }
+    body { font-weight: 500; }
+    h1, h2, h3, h4, .brand, .sheet-title, .feed-title, .page-title {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+    }
+    .map-top-overlay { gap: 8px; }
+    .summary-pill, .map-corridors, .map-recenter, .tabbar {
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .summary-pill {
+      min-height: 48px;
+      max-width: 100%;
+      gap: 9px;
+      padding: 7px 12px;
+      border-radius: 16px;
+    }
+    .brand {
+      gap: 7px;
+      color: var(--ink);
+      font-size: 13px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .brand-icon { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 7px; }
+    .live-dot { background: var(--green); box-shadow: none; }
+    .demo-label {
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .summary-counts { min-width: 0; color: var(--muted); font-size: 11px; font-weight: 500; }
+    .sheet-sub, .page-note, .feed-note, .meta-row, .travel-note,
+    .demo-label, .profile-identity-copy span { font-weight: 400; }
+    .highway-divider { flex: 0 0 76px; }
+    .map-corridors {
+      min-height: 44px;
+      border-radius: 14px;
+      padding: 3px;
+    }
+    .pill { min-height: 38px; color: var(--muted); }
+    .pill.active { background: var(--ink); color: #FFFFFF; }
+    .map-recenter {
+      width: 42px;
+      height: 42px;
+      border-color: var(--hairline);
+      border-radius: 14px;
+    }
+    .sheet {
+      border: 1px solid var(--hairline);
+      border-bottom: 0;
+      border-radius: 18px 18px 0 0;
+      background: var(--surface);
+      box-shadow: none;
+    }
+    .sheet.expanded { border-radius: 18px 18px 0 0; }
+    .sheet-handle-pill { background: #C5C9D1; }
+    .sheet-peek-title { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 700; }
+    .sheet-title, .page-title { letter-spacing: -0.04em; }
+    .badge {
+      min-height: 26px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: "Inter", sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+    }
+    .badge.OPEN { color: #FFFFFF; background: var(--status-open); }
+    .badge.SLOW, .badge.CAUTION { color: #111318; background: var(--status-caution); }
+    .badge.BLOCKED, .badge.CLOSED { color: #FFFFFF; background: var(--status-closed); }
+    .badge.STALE, .badge.UNVERIFIED { color: #FFFFFF; background: var(--status-stale); }
+    .info-card, .feed-item, .queue-item, .profile-settings, .admin-panel,
+    .profile-identity, .segment-row {
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: none;
+    }
+    .info-card { background: var(--bg); }
+    .status-option.OPEN.selected { border-color: var(--green); color: #FFFFFF; background: var(--green); }
+    .status-option.SLOW.selected { border-color: var(--amber); color: var(--ink); background: var(--amber); }
+    .status-option.BLOCKED.selected { border-color: var(--red); color: #FFFFFF; background: var(--red); }
+    .status-choice.OPEN { color: var(--green); }
+    .status-choice.SLOW { color: #8A5700; }
+    .status-choice.BLOCKED { color: var(--red); }
+    .btn, .icon-btn, .btn-sm { border-radius: 12px; font-weight: 600; }
+    .btn-primary, .approve { background: var(--ink); color: #FFFFFF; }
+    .btn-secondary, .icon-btn, .reject {
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .map-corridors .pill.active { background: var(--ink); }
+    .tabbar {
+      min-height: calc(68px + env(safe-area-inset-bottom));
+      border: 0;
+      border-top: 1px solid var(--hairline);
+      border-radius: 0;
+    }
+    .tab { color: var(--muted); }
+    .tab.active, .tab-report.active { color: var(--ink); }
+    .tab-report .tab-icon {
+      background: var(--amber);
+      color: var(--ink);
+      box-shadow: none;
+    }
+    .drawer {
+      border: 1px solid var(--hairline);
+      border-radius: 18px 18px 0 0;
+      background: var(--surface);
+      box-shadow: none;
+    }
+    .drawer-backdrop { background: rgba(17, 19, 24, 0.28); }
+    .notice { background: #FFF4E2; color: var(--ink); }
+    .notice.error { background: #FCE8E8; color: #9C2022; }
+    .team-member-role {
+      background: #FFF4E2;
+      color: var(--ink);
+    }
+    .team-member-remove { color: #9C2022; }
+    .segment-row.selected { border-color: var(--amber); background: #FFF8EC; }
+    .town-label {
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      background: #FFFFFF;
+      color: var(--ink);
+      box-shadow: none;
+      text-shadow: none;
+    }
+    .map-wrap, #leaflet-map { background: var(--bg); }
+    .profile-identity-avatar { background: var(--bg); color: var(--muted); }
+    .install-prompt { background: rgba(17, 19, 24, 0.28); backdrop-filter: none; }
+    .install-prompt-sheet {
+      border: 1px solid var(--hairline);
+      border-radius: 18px 18px 0 0;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: none;
+    }
+    .install-prompt-sheet h2, .install-prompt-actions button { color: var(--ink); }
+    .install-prompt-copy { color: var(--muted); }
+    .install-prompt-steps { color: var(--ink); }
+    .install-prompt-actions button { border-color: var(--hairline); background: var(--surface); }
+    .install-prompt-actions .install-prompt-primary {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+    a { color: var(--ink); text-decoration-color: var(--amber); text-underline-offset: 3px; }
+    .profile-footer a:hover { color: var(--ink); }
+    .highway-divider {
+      position: relative;
+      width: 76px;
+      height: 8px;
+      margin: 5px 0 6px;
+      background: repeating-linear-gradient(90deg, var(--amber) 0 8px, transparent 8px 14px) center / 100% 2px no-repeat;
+    }
+    .highway-divider::after {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      border: 2px solid var(--amber);
+      border-radius: 50% 50% 50% 0;
+      background: var(--bg);
+      content: "";
+      transform: translateX(-50%) rotate(-45deg);
+    }
+    @media (max-width: 430px) {
+      .summary-pill { width: 100%; gap: 6px; padding: 6px 9px; }
+      .summary-counts { font-size: 10px; }
+      .brand { gap: 5px; font-size: 12px; letter-spacing: 0.07em; }
+    }
+  </style>
 </head>
 <body>
   <div class="app">
@@ -883,9 +1099,9 @@
         </div>
         <div class="map-top-overlay">
           <div class="summary-pill">
-            <div class="brand"><span class="live-dot"></span><span>KKH Live</span></div>
+            <div class="brand"><img class="brand-icon" src="./icons/kkh-live.svg" alt="" /><span>KKH Live</span></div>
             <span class="demo-label" id="demo-label">Demo</span>
-            <span class="summary-counts" id="status-summary" role="status" aria-live="polite">0 Open · 0 Slow · 0 Blocked</span>
+            <span class="summary-counts" id="status-summary" role="status" aria-live="polite">0 Open · 0 Caution · 0 Closed</span>
           </div>
           <div class="map-corridors" id="corridor-pills" aria-label="Filter by corridor"></div>
         </div>
@@ -903,7 +1119,7 @@
           <div class="sheet-peek-row">
             <button class="sheet-peek" id="sheet-peek" type="button" aria-label="Show road details" aria-expanded="false">
               <span class="sheet-peek-title" id="sheet-peek-title">Tap a road for details</span>
-              <span class="badge BLOCKED" id="sheet-peek-badge">BLOCKED</span>
+              <span class="badge BLOCKED" id="sheet-peek-badge">CLOSED</span>
             </button>
             <button class="sheet-collapse" id="sheet-collapse" type="button" aria-label="Hide road details" hidden>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
@@ -916,9 +1132,10 @@
             <div class="sheet-head">
               <div>
                 <h2 class="sheet-title" id="seg-title">Besham – Pattan – Dasu</h2>
+                <span class="highway-divider" aria-hidden="true"></span>
                 <p class="sheet-sub" id="seg-sub">KKH South</p>
               </div>
-              <span class="badge BLOCKED" id="seg-badge">BLOCKED</span>
+              <span class="badge BLOCKED" id="seg-badge">CLOSED</span>
             </div>
             <div class="info-card">
               <div id="seg-cause">Demo status</div>
@@ -978,13 +1195,13 @@
           <label>Road Status</label>
           <div class="status-choices" id="report-status-choices" role="group" aria-label="Road status">
             <button type="button" class="status-option OPEN selected" data-status="OPEN" aria-pressed="true">Open</button>
-            <button type="button" class="status-option SLOW" data-status="SLOW" aria-pressed="false">Slow</button>
-            <button type="button" class="status-option BLOCKED" data-status="BLOCKED" aria-pressed="false">Blocked</button>
+            <button type="button" class="status-option SLOW" data-status="SLOW" aria-pressed="false">Caution</button>
+            <button type="button" class="status-option BLOCKED" data-status="BLOCKED" aria-pressed="false">Closed</button>
           </div>
           <select id="rep-status" hidden>
             <option value="OPEN">Open</option>
-            <option value="SLOW">Slow</option>
-            <option value="BLOCKED">Blocked</option>
+            <option value="SLOW">Caution</option>
+            <option value="BLOCKED">Closed</option>
           </select>
 
           <label for="rep-cause">Add a short note</label>
@@ -1076,8 +1293,8 @@
             <label for="admin-status">Status</label>
             <select id="admin-status" required>
               <option class="status-choice OPEN" value="OPEN">Open</option>
-              <option class="status-choice SLOW" value="SLOW">Slow</option>
-              <option class="status-choice BLOCKED" value="BLOCKED">Blocked</option>
+              <option class="status-choice SLOW" value="SLOW">Caution</option>
+              <option class="status-choice BLOCKED" value="BLOCKED">Closed</option>
             </select>
             <label for="admin-note">Note / Reason (optional)</label>
             <input id="admin-note" maxlength="300" placeholder="e.g., Landslide cleared" />
@@ -1330,8 +1547,20 @@
       return `${elapsedDays}d ago`;
     }
 
+    const statusColorTokens = {
+      OPEN: "--status-open",
+      SLOW: "--status-caution",
+      BLOCKED: "--status-closed"
+    };
+
     function statusColor(status) {
-      return status === "OPEN" ? "#22C55E" : status === "SLOW" ? "#F59E0B" : "#EF4444";
+      const token = statusColorTokens[status] || statusColorTokens.BLOCKED;
+      return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+    }
+
+    function statusLabel(status) {
+      return status === "OPEN" ? "OPEN" : status === "SLOW" ? "CAUTION" :
+        status === "BLOCKED" ? "CLOSED" : "STALE";
     }
 
     function loadRoadGeometry(segmentId) {
@@ -1446,7 +1675,7 @@
     function renderSummary() {
       const counts = { OPEN: 0, SLOW: 0, BLOCKED: 0 };
       state.segments.forEach(segment => { counts[segment.status] = (counts[segment.status] || 0) + 1; });
-      $("status-summary").textContent = `${counts.OPEN} Open • ${counts.SLOW} Slow • ${counts.BLOCKED} Blocked`;
+      $("status-summary").textContent = `${counts.OPEN} Open • ${counts.SLOW} Caution • ${counts.BLOCKED} Closed`;
     }
 
     function renderSegmentList() {
@@ -1465,7 +1694,7 @@
         name.textContent = segment.name;
         const status = document.createElement("span");
         status.className = `badge ${segment.status}`;
-        status.textContent = segment.status;
+        status.textContent = statusLabel(segment.status);
         button.append(name, status);
         button.addEventListener("click", () => {
           state.selectedId = segment.id;
@@ -1489,7 +1718,7 @@
         item.className = "feed-item";
         item.tabIndex = 0;
         item.setAttribute("role", "button");
-        item.setAttribute("aria-label", `${segment.name}, ${segment.status}. Show on map.`);
+        item.setAttribute("aria-label", `${segment.name}, ${statusLabel(segment.status)}. Show on map.`);
         const heading = document.createElement("div");
         heading.className = "feed-heading";
         const title = document.createElement("span");
@@ -1497,7 +1726,7 @@
         title.textContent = segment.name;
         const badge = document.createElement("span");
         badge.className = `badge ${segment.status}`;
-        badge.textContent = segment.status;
+        badge.textContent = statusLabel(segment.status);
         heading.append(title, badge);
         const note = document.createElement("div");
         note.className = "feed-note";
@@ -1505,7 +1734,8 @@
         const meta = document.createElement("div");
         meta.className = "meta-row";
         const verifier = document.createElement("span");
-        verifier.textContent = segment.credit === "Unconfirmed" ? "Unconfirmed" : `By ${segment.credit}`;
+        verifier.className = segment.credit === "Unconfirmed" ? "badge UNVERIFIED" : "";
+        verifier.textContent = segment.credit === "Unconfirmed" ? "UNVERIFIED" : `By ${segment.credit}`;
         const time = document.createElement("span");
         time.className = "timestamp";
         time.textContent = relativeTime(segment.updatedAt);
@@ -1563,6 +1793,7 @@
         $("sheet-peek-badge").hidden = true;
         $("seg-cause").textContent = "";
         $("seg-credit").textContent = "";
+        $("seg-credit").className = "";
         $("seg-time").textContent = "";
         badge.textContent = "—";
         badge.className = "badge";
@@ -1574,17 +1805,19 @@
       state.selectedId = seg.id;
       $("sheet-peek-title").textContent = seg.name;
       $("sheet-peek-badge").hidden = false;
-      $("sheet-peek-badge").textContent = seg.status;
+      $("sheet-peek-badge").textContent = statusLabel(seg.status);
       $("sheet-peek-badge").className = `badge ${seg.status}`;
       $("seg-title").textContent = seg.name;
       const corridor = corridorName(seg.corridor);
       $("seg-sub").textContent = seg.sub.toLowerCase().includes("kohistan bottleneck")
         ? corridor
         : seg.sub === corridor ? seg.sub : `${seg.sub} · ${corridor}`;
-      badge.textContent = seg.status;
+      badge.textContent = statusLabel(seg.status);
       badge.className = `badge ${seg.status}`;
       $("seg-cause").textContent = seg.cause;
-      $("seg-credit").textContent = seg.credit === "Unconfirmed" ? "Unconfirmed" : `By ${seg.credit}`;
+      const credit = $("seg-credit");
+      credit.textContent = seg.credit === "Unconfirmed" ? "UNVERIFIED" : `By ${seg.credit}`;
+      credit.className = seg.credit === "Unconfirmed" ? "badge UNVERIFIED" : "";
       $("seg-time").textContent = relativeTime(seg.updatedAt);
       $("open-report").disabled = false;
     }
@@ -1675,7 +1908,7 @@
         segmentName.textContent = segment ? segment.name : report.segmentId;
         const status = document.createElement("span");
         status.className = `badge ${report.status}`;
-        status.textContent = report.status;
+        status.textContent = statusLabel(report.status);
         heading.append(segmentName, document.createTextNode(" → "), status);
 
         const cause = document.createElement("div");
@@ -2412,7 +2645,7 @@
       const description = $("rep-cause").value.trim();
       if (!segmentId || !description) return;
       if (!["OPEN", "SLOW", "BLOCKED"].includes(status)) {
-        showMessage("report-status", "Choose Open, Slow, or Blocked before posting.", true);
+        showMessage("report-status", "Choose Open, Caution, or Closed before posting.", true);
         return;
       }
       $("rep-status").value = status;
