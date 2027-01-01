@@ -1,4 +1,4 @@
-const CACHE_NAME = "kkh-live-v3";
+const CACHE_NAME = "kkh-live-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -21,6 +21,12 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
   );
   self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
