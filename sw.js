@@ -7,9 +7,8 @@ const CORE_ASSETS = [
   "./privacy.html",
   "./help.html",
   "./manifest.json",
-  "./icons/kkh-live.svg",
-  "./icons/kkh-live-android-foreground.svg",
-  "./icons/kkh-live-android-background.svg",
+
+
   "./icons/kkh-live-16.png",
   "./icons/kkh-live-32.png",
   "./icons/kkh-live-180.png",

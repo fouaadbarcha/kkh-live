@@ -1,6 +1,11 @@
-create type public.profile_role as enum ('USER', 'WATCHER', 'ADMIN');
 create type public.road_status as enum ('OPEN', 'SLOW', 'BLOCKED');
 create type public.report_state as enum ('PENDING', 'APPROVED', 'REJECTED');
+
+create table public.app_roles (
+  email text primary key check (email = lower(btrim(email)) and email <> ''),
+  role text not null check (role in ('admin', 'reporter')),
+  created_at timestamptz not null default now()
+);
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -9,7 +14,6 @@ create table public.profiles (
   address text not null default '',
   profession text not null default '',
   mobile_number text not null default '',
-  role public.profile_role not null default 'USER',
   approved_reports_count integer not null default 0 check (approved_reports_count >= 0),
   created_at timestamptz not null default now()
 );
@@ -87,7 +91,38 @@ as $$
     where profile_row.id = (select auth.uid());
 $$;
 
+create function public.is_app_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from public.app_roles as role_row
+      where role_row.email = lower(btrim(coalesce(auth.jwt() ->> 'email', '')))
+        and role_row.role = 'admin'
+  );
+$$;
+
+create function public.can_publish_updates()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from public.app_roles as role_row
+      where role_row.email = lower(btrim(coalesce(auth.jwt() ->> 'email', '')))
+        and role_row.role in ('admin', 'reporter')
+  );
+$$;
+
 alter table public.profiles enable row level security;
+alter table public.app_roles enable row level security;
 alter table public.corridors enable row level security;
 alter table public.segments enable row level security;
 alter table public.reports enable row level security;
@@ -109,20 +144,30 @@ create policy "Segments are publicly readable"
   on public.segments for select to anon, authenticated
   using (true);
 
-create policy "Admins can update segments"
+create policy "Team can update segments"
   on public.segments for update to authenticated
+  using ((select public.can_publish_updates()))
+  with check ((select public.can_publish_updates()));
+
+create policy "Users can read their own role and admins can read the team"
+  on public.app_roles for select to authenticated
   using (
-    exists (
-      select 1 from public.profiles
-      where id = (select auth.uid()) and role = 'ADMIN'
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.profiles
-      where id = (select auth.uid()) and role = 'ADMIN'
-    )
+    email = lower(btrim(coalesce(auth.jwt() ->> 'email', '')))
+    or (select public.is_app_admin())
   );
+
+create policy "Admins can add team roles"
+  on public.app_roles for insert to authenticated
+  with check ((select public.is_app_admin()));
+
+create policy "Admins can update team roles"
+  on public.app_roles for update to authenticated
+  using ((select public.is_app_admin()))
+  with check ((select public.is_app_admin()));
+
+create policy "Admins can remove team roles"
+  on public.app_roles for delete to authenticated
+  using ((select public.is_app_admin()));
 
 create policy "Reports are publicly readable"
   on public.reports for select to anon, authenticated
@@ -134,10 +179,10 @@ create policy "Signed-in users can submit pending reports"
 
 grant select (id, display_name, approved_reports_count) on public.profiles
   to anon, authenticated;
-grant select (role) on public.profiles to authenticated;
 grant select (avatar_url) on public.profiles to anon, authenticated;
 grant update (display_name, avatar_url, address, profession, mobile_number) on public.profiles
   to authenticated;
+grant select, insert, update, delete on public.app_roles to authenticated;
 grant select on public.corridors, public.segments, public.reports to anon, authenticated;
 grant insert (segment_id, observed_status, description) on public.reports to authenticated;
 grant update (status, status_note, verified_by, updated_at) on public.segments to authenticated;
@@ -180,16 +225,15 @@ as $$
 declare
   report_row public.reports%rowtype;
   reviewer_name text;
-  reviewer_role public.profile_role;
 begin
-  select role, display_name
-    into reviewer_role, reviewer_name
+  if not public.is_app_admin() then
+    raise exception 'Only admins can approve reports';
+  end if;
+
+  select display_name
+    into reviewer_name
     from public.profiles
     where id = (select auth.uid());
-
-  if reviewer_role is null or reviewer_role not in ('WATCHER', 'ADMIN') then
-    raise exception 'Only watchers and admins can approve reports';
-  end if;
 
   select *
     into report_row
@@ -226,16 +270,9 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  reviewer_role public.profile_role;
 begin
-  select role
-    into reviewer_role
-    from public.profiles
-    where id = (select auth.uid());
-
-  if reviewer_role is null or reviewer_role not in ('WATCHER', 'ADMIN') then
-    raise exception 'Only watchers and admins can reject reports';
+  if not public.is_app_admin() then
+    raise exception 'Only admins can reject reports';
   end if;
 
   update public.reports
@@ -253,8 +290,11 @@ $$;
 
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 revoke all on function public.get_my_profile_private() from public, anon;
+revoke all on function public.is_app_admin() from public, anon, authenticated;
+revoke all on function public.can_publish_updates() from public, anon, authenticated;
 revoke all on function public.approve_report(uuid) from public, anon;
 revoke all on function public.reject_report(uuid, text) from public, anon;
 grant execute on function public.get_my_profile_private() to authenticated;
+grant execute on function public.is_app_admin(), public.can_publish_updates() to authenticated;
 grant execute on function public.approve_report(uuid), public.reject_report(uuid, text)
   to authenticated;
